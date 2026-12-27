@@ -1,8 +1,13 @@
 [package]
-name = "task-manager"
+name = "LinuxTaskManager"
 version = "0.1.0"
 edition = "2024"
 description = "A Windows-style task manager for Linux"
+
+# The program keeps its old name: settings, menu entries and the checks go by it.
+[[bin]]
+name = "task-manager"
+path = "src/main.rs"
 
 [dependencies]
 gpui-kit = "1.1.0"

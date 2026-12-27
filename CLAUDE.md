@@ -1,4 +1,4 @@
-# Task Manager for Linux
+# LinuxTaskManager
 
 A Windows-style task manager in Rust with GPUI Kit (`gpui-kit` 1.1.0). The planned features are all built.
 The user clears the conversation between tasks, so anything the next one needs must be in this file, not only in a reply.

@@ -1,4 +1,4 @@
-# Task Manager
+# LinuxTaskManager
 
 A Windows-style task manager for Linux, written in Rust with [GPUI Kit](https://gpui-kit.com).
 

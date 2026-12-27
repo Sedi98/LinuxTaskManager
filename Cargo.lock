@@ -3,6 +3,23 @@
 version = 4
 
 [[package]]
+name = "LinuxTaskManager"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "gpui-kit",
+ "ksni",
+ "libc",
+ "raw-window-handle",
+ "rust-i18n",
+ "serde",
+ "serde_json",
+ "wayland-client",
+ "wayland-protocols",
+ "zbus 5.19.0",
+]
+
+[[package]]
 name = "accesskit"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6997,23 +7014,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2972044a9e5e448a506a7ff6f0d03b566d8ef4cd6918a58fc59835a0f8666626"
 dependencies = [
  "pin-project-lite",
-]
-
-[[package]]
-name = "task-manager"
-version = "0.1.0"
-dependencies = [
- "async-channel",
- "gpui-kit",
- "ksni",
- "libc",
- "raw-window-handle",
- "rust-i18n",
- "serde",
- "serde_json",
- "wayland-client",
- "wayland-protocols",
- "zbus 5.19.0",
 ]
 
 [[package]]
