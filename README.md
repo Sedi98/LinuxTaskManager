@@ -315,3 +315,7 @@ SIL Open Font License. The licence texts are next to them. The letters ə and Ə
     tools/check/all.sh     # also clippy and the real program in an invisible desktop
 
 The second needs KWin, Xwayland, ImageMagick, Python with PyQt6, `busctl` and `xprop`; it saves photos in `target/check/shots`.
+
+## License
+
+[MIT](LICENSE). The fonts in `fonts/` have their own license, the SIL Open Font License (`fonts/*-OFL.txt`).
