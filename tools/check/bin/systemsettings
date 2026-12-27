@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stands in for the desktop's settings, which would open on the user's screen.
+echo "systemsettings $*" >> "$XDG_OPEN_LOG"

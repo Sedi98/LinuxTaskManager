@@ -1,0 +1,10 @@
+#!/bin/sh
+# Lets the program read the real units, and only writes down what would start, stop or change one.
+for word; do
+  case $word in
+    -*) ;;
+    show|list-unit-files|is-active) exec /usr/bin/systemctl "$@";;
+    *) break;;
+  esac
+done
+echo "systemctl $*" >> "$XDG_OPEN_LOG"

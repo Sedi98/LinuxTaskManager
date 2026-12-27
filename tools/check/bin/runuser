@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for becoming another user, which only root can: `runuser -u NAME -- COMMAND`.
+echo "runuser $2" >> "$XDG_OPEN_LOG"
+shift 3; exec "$@"

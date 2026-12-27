@@ -1,0 +1,19 @@
+#!/bin/sh
+# Stands in for the real one, which would end or lock the user's own session. Reading gives three sessions:
+# this user's desktop, root's on the same seat and a remote one of polkitd (both always have processes).
+# Everything else is only written down.
+me=$(id -u)
+session() { # id uid name seat tty type state active remote host
+  printf 'Id=%s\nUser=%s\nName=%s\nSeat=%s\nTTY=%s\nRemote=%s\nRemoteHost=%s\nType=%s\nClass=%s\nActive=%s\nState=%s\nLockedHint=yes\n\n' \
+    "$1" "$2" "$3" "$4" "$5" "$9" "${10}" "$6" "${11:-user}" "$8" "$7"
+}
+case $1 in
+  list-sessions) printf '%s\n' "2 $me" "3 $me" "7 0" "c9 1";;
+  show-session)
+    session 2 "$me" "$(id -un)" seat0 tty2 wayland active yes no ''
+    [ "$2" = 2 ] && [ "$3" = -p ] && exit
+    session 3 "$me" "$(id -un)" '' '' unspecified active yes no '' manager
+    session 7 0 root seat0 tty3 wayland online no no ''
+    session c9 "$(id -u polkitd)" polkitd '' pts/9 tty active yes yes 192.0.2.7;;
+  *) echo "loginctl $*" >> "$XDG_OPEN_LOG";;
+esac

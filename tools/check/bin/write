@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stands in for writing to somebody's terminal.
+echo "write $* $(cat)" >> "$XDG_OPEN_LOG"

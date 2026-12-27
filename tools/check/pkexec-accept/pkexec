@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for a password that is accepted. Like the real one, ends its child with the caller.
+sleep 1
+exec setpriv --pdeathsig TERM "$@"

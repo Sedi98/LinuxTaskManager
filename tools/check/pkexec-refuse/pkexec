@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for a dismissed password dialog.
+sleep 1
+exit 126

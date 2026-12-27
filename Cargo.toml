@@ -1,0 +1,33 @@
+[package]
+name = "task-manager"
+version = "0.1.0"
+edition = "2024"
+description = "A Windows-style task manager for Linux"
+
+[dependencies]
+gpui-kit = "1.1.0"
+async-channel = "2"
+ksni = { version = "0.4", default-features = false, features = ["blocking", "zruntime"] }
+libc = "0.2"
+raw-window-handle = "0.6"
+rust-i18n = "4"
+serde = "1"
+serde_json = "1"
+wayland-client = { version = "0.31", features = ["system"] }
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+[features]
+# Lets a script drive the running debug build and take screenshots.
+driver = ["gpui-kit/driver"]
+
+[dev-dependencies]
+gpui-kit = { version = "1.1.0", features = ["test-support"] }
+
+# Dependencies are optimized once; our own code stays quick to rebuild.
+[profile.dev.package."*"]
+opt-level = 1
+debug = false
+
+[profile.release]
+strip = true

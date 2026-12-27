@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for the real one, which reaches the user's login screen. Writes down every call.
+case $* in *CanSwitch*) echo 'b true'; exit;; *Metered*) echo 'u 2'; exit;; esac
+echo "busctl $*" >> "$XDG_OPEN_LOG"
