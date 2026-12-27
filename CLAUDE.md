@@ -143,6 +143,11 @@ menu, `TablePage::view_menu`, and `PerformancePage::menu`) must be kept by `Sett
   admin mode's figures and names for other users' processes, sign-off, lock and messages, restarting the panel, the startup measurement,
   the tray icon in Plasma, Ctrl+Shift+Esc and holding Ctrl on a real keyboard. NVIDIA, a second GPU and NPUs were never tried on real hardware.
 
+## GitHub
+- Public, `git@github.com:Sedi98/LinuxTaskManager.git`; others send pull requests, merged by squash with the title only.
+- CI (`.github/workflows/ci.yml`, job "Clippy and tests") builds on Ubuntu with a pinned Rust: tests must not need KDE or
+  this computer. A ruleset requires it and a pull request; the owner as admin may push to `main` directly.
+
 ## Finishing
 - `cargo build --release`, then open `target/release/task-manager` in the background for the user. If one
   you started is still open, stop that one first; ask before closing one you didn't start.

@@ -1,5 +1,7 @@
 # LinuxTaskManager
 
+[![CI](https://github.com/Sedi98/LinuxTaskManager/actions/workflows/ci.yml/badge.svg)](https://github.com/Sedi98/LinuxTaskManager/actions/workflows/ci.yml)
+
 A Windows-style task manager for Linux, written in Rust with [GPUI Kit](https://gpui-kit.com).
 
     cargo run --release
@@ -315,6 +317,10 @@ SIL Open Font License. The licence texts are next to them. The letters ə and Ə
     tools/check/all.sh     # also clippy and the real program in an invisible desktop
 
 The second needs KWin, Xwayland, ImageMagick, Python with PyQt6, `busctl` and `xprop`; it saves photos in `target/check/shots`.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), also for the libraries needed to build.
 
 ## License
 

@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "A Windows-style task manager for Linux"
 license = "MIT"
+repository = "https://github.com/Sedi98/LinuxTaskManager"
 
 # The program keeps its old name: settings, menu entries and the checks go by it.
 [[bin]]
