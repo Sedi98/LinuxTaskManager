@@ -24,6 +24,7 @@ If you change something visible, add a screenshot to the pull request.
 
 ## Code
 
+- For a change users can see, add a line under `Unreleased` in `CHANGELOG.md`.
 - `CLAUDE.md` has the code map and the conventions, useful for people too.
 - The code is not formatted with `rustfmt`. Don't run `cargo fmt`; follow the style around you.
 - Code and comments are in English.

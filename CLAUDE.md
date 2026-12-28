@@ -147,6 +147,9 @@ menu, `TablePage::view_menu`, and `PerformancePage::menu`) must be kept by `Sett
 - Public, `git@github.com:Sedi98/LinuxTaskManager.git`; others send pull requests, merged by squash with the title only.
 - CI (`.github/workflows/ci.yml`, job "Clippy and tests") builds on Ubuntu with a pinned Rust: tests must not need KDE or
   this computer. A ruleset requires it and a pull request; the owner as admin may push to `main` directly.
+- Release: set the version in `Cargo.toml` (and build, for `Cargo.lock`), move `Unreleased` in `CHANGELOG.md` under it, push, then
+  tag `vX.Y.Z` and push the tag: `release.yml` publishes. Only when the user asks. No Flatpak or Snap: their sandbox hides processes.
+- Use `desktop::program()`, never `current_exe`: in an AppImage that is a mount that root can't read.
 
 ## Finishing
 - `cargo build --release`, then open `target/release/task-manager` in the background for the user. If one

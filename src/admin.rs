@@ -106,7 +106,7 @@ pub struct Helper {
 impl Helper {
     /// Asks for the password and waits for the answer.
     pub fn start() -> Result<Self, Failure> {
-        let program = std::env::current_exe().map_err(|e| e.to_string())?;
+        let program = crate::desktop::program().map_err(|e| e.to_string())?;
         let mut child = Command::new("pkexec")
             .arg(program)
             .arg(HELPER)

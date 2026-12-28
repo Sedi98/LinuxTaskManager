@@ -21,9 +21,21 @@ pub fn data() -> PathBuf {
 }
 
 /// This program's path. Linux marks it when the file was replaced since the start.
+/// An AppImage runs from a folder that is mounted while it runs and that root can't read: then it is the image.
 pub fn program() -> io::Result<String> {
     let path = std::env::current_exe()?.to_string_lossy().into_owned();
-    Ok(path.strip_suffix(" (deleted)").unwrap_or(&path).to_string())
+    let path = path.strip_suffix(" (deleted)").unwrap_or(&path).to_string();
+    let var = |name| std::env::var(name).ok();
+    Ok(launcher(path, var("APPIMAGE"), var("APPDIR")))
+}
+
+/// `image` and `mounted` are what an AppImage sets. Programs it starts inherit them, so they count
+/// only if this program is inside that folder.
+fn launcher(path: String, image: Option<String>, mounted: Option<String>) -> String {
+    match (image, mounted) {
+        (Some(image), Some(dir)) if !dir.is_empty() && Path::new(&path).starts_with(&dir) => image,
+        _ => path,
+    }
 }
 
 /// Quotes a path for `Exec`: first the argument, then the string that holds it.
@@ -96,6 +108,19 @@ mod tests {
     fn exec_survives_unusual_paths() {
         assert_eq!(exec("/a b/task"), r#""/a b/task""#);
         assert_eq!(exec("/100%/$x"), r#""/100%%/\\$x""#);
+    }
+
+    #[test]
+    fn an_appimage_is_known_by_its_file() {
+        let of = |path: &str| launcher(path.into(), Some("/home/a/T.AppImage".into()), Some("/tmp/.mount_T".into()));
+        assert_eq!(of("/tmp/.mount_T/usr/bin/task-manager"), "/home/a/T.AppImage");
+        assert_eq!(of("/usr/bin/task-manager"), "/usr/bin/task-manager"); // started from another AppImage
+        assert_eq!(launcher("/usr/bin/t".into(), None, None), "/usr/bin/t");
+    }
+
+    #[test]
+    fn the_packaged_entry_is_the_same_as_ours() {
+        assert_eq!(include_str!("../packaging/linux/task-manager.desktop"), text("task-manager"));
     }
 
     #[test]

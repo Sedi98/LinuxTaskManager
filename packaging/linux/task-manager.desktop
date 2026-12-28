@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Task Manager
+Name[az]=Tapşırıq meneceri
+GenericName=System Monitor
+GenericName[az]=Sistem monitoru
+Comment=See what is running and what it uses
+Comment[az]=Nəyin işlədiyini və nə qədər resurs istifadə etdiyini göstərir
+Exec="task-manager"
+Icon=task-manager
+Terminal=false
+Categories=System;Monitor;
+Keywords=process;cpu;memory;task;kill;
+StartupNotify=true
+StartupWMClass=task-manager

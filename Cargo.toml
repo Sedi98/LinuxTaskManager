@@ -38,3 +38,48 @@ debug = false
 
 [profile.release]
 strip = true
+
+# Libraries that are loaded while running are named by hand: the tools don't see them.
+[package.metadata.deb]
+name = "linux-task-manager"
+maintainer = "Sedi98"
+copyright = "2026, Sedi98"
+license-file = ["LICENSE", "0"]
+section = "utils"
+priority = "optional"
+extended-description = "A Windows-style task manager for Linux, written in Rust with GPUI Kit."
+depends = "$auto, libegl1, libvulkan1, libwayland-client0, libwayland-egl1"
+recommends = "pkexec | policykit-1, gdb, iw, iproute2"
+assets = [
+  ["target/release/task-manager", "usr/bin/task-manager", "755"],
+  ["packaging/linux/task-manager.desktop", "usr/share/applications/task-manager.desktop", "644"],
+  ["assets/task-manager.svg", "usr/share/icons/hicolor/scalable/apps/task-manager.svg", "644"],
+  ["packaging/linux/io.github.sedi98.LinuxTaskManager.metainfo.xml", "usr/share/metainfo/io.github.sedi98.LinuxTaskManager.metainfo.xml", "644"],
+  ["fonts/InstrumentSans-OFL.txt", "usr/share/licenses/linux-task-manager/InstrumentSans-OFL.txt", "644"],
+  ["fonts/RedHat-OFL.txt", "usr/share/licenses/linux-task-manager/RedHat-OFL.txt", "644"],
+  ["LICENSE", "usr/share/licenses/linux-task-manager/LICENSE", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "linux-task-manager"
+assets = [
+  { source = "target/release/task-manager", dest = "/usr/bin/task-manager", mode = "755" },
+  { source = "packaging/linux/task-manager.desktop", dest = "/usr/share/applications/task-manager.desktop", mode = "644" },
+  { source = "assets/task-manager.svg", dest = "/usr/share/icons/hicolor/scalable/apps/task-manager.svg", mode = "644" },
+  { source = "packaging/linux/io.github.sedi98.LinuxTaskManager.metainfo.xml", dest = "/usr/share/metainfo/io.github.sedi98.LinuxTaskManager.metainfo.xml", mode = "644" },
+  { source = "fonts/InstrumentSans-OFL.txt", dest = "/usr/share/licenses/linux-task-manager/InstrumentSans-OFL.txt", mode = "644" },
+  { source = "fonts/RedHat-OFL.txt", dest = "/usr/share/licenses/linux-task-manager/RedHat-OFL.txt", mode = "644" },
+  { source = "LICENSE", dest = "/usr/share/licenses/linux-task-manager/LICENSE", mode = "644" },
+]
+
+[package.metadata.generate-rpm.requires]
+"libEGL.so.1()(64bit)" = "*"
+"libvulkan.so.1()(64bit)" = "*"
+"libwayland-client.so.0()(64bit)" = "*"
+"libwayland-egl.so.1()(64bit)" = "*"
+
+[package.metadata.generate-rpm.recommends]
+polkit = "*"
+gdb = "*"
+iw = "*"
+iproute = "*"
