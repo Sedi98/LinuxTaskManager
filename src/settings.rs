@@ -26,6 +26,8 @@ pub struct Settings {
     pub language: Option<Language>,
     /// `None` pauses updates.
     pub interval: Option<Duration>,
+    /// The update speed while the window is minimized. `None` keeps `interval`.
+    pub minimized_interval: Option<Duration>,
     pub start_page: Page,
     pub sidebar_collapsed: bool,
     /// Ask for the administrator password when the program starts.
@@ -75,12 +77,20 @@ pub const INTERVALS: [(Option<Duration>, &str); 4] = [
     (None, "Paused"),
 ];
 
+pub const MINIMIZED_INTERVALS: [(Option<Duration>, &str); 4] = [
+    (None, "Same as when open"),
+    (Some(Duration::from_secs(10)), "Every 10 seconds"),
+    (Some(Duration::from_secs(30)), "Every 30 seconds"),
+    (Some(Duration::from_secs(60)), "Every minute"),
+];
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
             appearance: Appearance::System,
             language: None,
             interval: INTERVALS[1].0,
+            minimized_interval: MINIMIZED_INTERVALS[2].0,
             start_page: Page::Processes,
             sidebar_collapsed: false,
             admin: false,
@@ -140,6 +150,9 @@ impl Settings {
         if let Some((d, _)) = ix("speed").and_then(|i| INTERVALS.get(i)) {
             s.interval = *d;
         }
+        if let Some((d, _)) = ix("minimized_speed").and_then(|i| MINIMIZED_INTERVALS.get(i)) {
+            s.minimized_interval = *d;
+        }
         if let Some(p) =
             Page::ALL.into_iter().find(|p| Some(p.title()) == v["start_page"].as_str())
         {
@@ -181,6 +194,7 @@ impl Settings {
             "appearance": Appearance::ALL.iter().position(|a| a.0 == self.appearance),
             "language": self.language.map(Language::code),
             "speed": INTERVALS.iter().position(|i| i.0 == self.interval),
+            "minimized_speed": MINIMIZED_INTERVALS.iter().position(|i| i.0 == self.minimized_interval),
             "start_page": self.start_page.title(),
             "sidebar_collapsed": self.sidebar_collapsed,
             "admin": self.admin,
@@ -249,6 +263,7 @@ mod tests {
             appearance: Appearance::Dark,
             language: Some(Language::Azerbaijani),
             interval: None,
+            minimized_interval: None,
             start_page: Page::Services,
             sidebar_collapsed: true,
             admin: true,

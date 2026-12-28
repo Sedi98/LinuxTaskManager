@@ -285,6 +285,7 @@ mod tests {
         }
         all.extend(crate::settings::Appearance::ALL.map(|a| a.1.to_string()));
         all.extend(crate::settings::INTERVALS.map(|i| i.1.to_string()));
+        all.extend(crate::settings::MINIMIZED_INTERVALS.map(|i| i.1.to_string()));
         all.extend(crate::commands::PRIORITIES.map(|p| p.1.to_string()));
         all.insert(crate::commands::REALTIME.into());
         all

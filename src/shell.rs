@@ -6,7 +6,7 @@ use crate::{
     monitor::{Access, AccessFailed, Monitor, Waiting},
     new_task, ops,
     performance::{PerformanceEvent, PerformancePage},
-    settings::{Appearance, INTERVALS, Settings},
+    settings::{Appearance, INTERVALS, MINIMIZED_INTERVALS, Settings},
     rows::RowId,
     shortcut, startup,
     table_page::{ChangeSettings, OpenTab, Reveal, RunNewTask, ShowOnly, TablePage},
@@ -274,6 +274,7 @@ impl Shell {
         subscriptions.push(
             cx.observe_window_activation(window, |this, window, cx| this.hold_while_asked(window, cx)),
         );
+        monitor.update(cx, |m, cx| m.set_minimized_interval(settings.minimized_interval, cx));
         if settings.admin {
             monitor.update(cx, |m, cx| m.set_full_access(true, cx));
         }
@@ -385,6 +386,10 @@ impl Shell {
             let interval = self.settings.interval;
             self.resume = interval.or(old.interval).or(self.resume);
             self.monitor.update(cx, |m, cx| m.set_interval(interval, cx));
+        }
+        if old.minimized_interval != self.settings.minimized_interval {
+            let interval = self.settings.minimized_interval;
+            self.monitor.update(cx, |m, cx| m.set_minimized_interval(interval, cx));
         }
         self.apply_preferences(cx);
         if old.admin != self.settings.admin {
@@ -748,6 +753,7 @@ impl Shell {
         id: &'static str,
         name: &'static str,
         options: Vec<(&'static str, bool)>,
+        enabled: bool,
         pick: impl Fn(&mut Settings, usize) + 'static,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -762,6 +768,7 @@ impl Shell {
             .label(current)
             .accessibility_label(format!("{name}: {current}"))
             .dropdown_caret(true)
+            .disabled(!enabled)
             .dropdown_menu_with_anchor(Anchor::TopRight, move |mut menu, _, _| {
                 // The languages don't fit a small window.
                 menu = menu.scrollable(options.len() > 10);
@@ -805,6 +812,7 @@ impl Shell {
             "start-page",
             tr("Default start page"),
             pages.iter().map(|p| (tr(p.name()), *p == s.start_page)).collect(),
+            true,
             |s, ix| s.start_page = Page::ALL[ix],
             cx,
         );
@@ -812,13 +820,25 @@ impl Shell {
             "speed",
             tr("Update speed"),
             INTERVALS.iter().map(|i| (tr(i.1), i.0 == s.interval)).collect(),
+            true,
             |s, ix| s.interval = INTERVALS[ix].0,
+            cx,
+        );
+        // Only KWin lets a program arrange windows, and tells whether they are minimized.
+        let arranges = self.monitor.read(cx).desktop().is_available();
+        let minimized_speed = self.choice(
+            "minimized-speed",
+            tr("Update speed when minimized"),
+            MINIMIZED_INTERVALS.iter().map(|i| (tr(i.1), i.0 == s.minimized_interval)).collect(),
+            arranges,
+            |s, ix| s.minimized_interval = MINIMIZED_INTERVALS[ix].0,
             cx,
         );
         let theme = self.choice(
             "theme",
             tr("Theme"),
             Appearance::ALL.iter().map(|a| (tr(a.1), a.0 == s.appearance)).collect(),
+            true,
             |s, ix| s.appearance = Appearance::ALL[ix].0,
             cx,
         );
@@ -828,6 +848,7 @@ impl Shell {
             std::iter::once((tr("Use system setting"), s.language.is_none()))
                 .chain(Language::ALL.into_iter().map(|l| (l.name(), s.language == Some(l))))
                 .collect(),
+            true,
             |s, ix| s.language = ix.checked_sub(1).map(|ix| Language::ALL[ix]),
             cx,
         );
@@ -857,8 +878,6 @@ impl Shell {
         let ask_efficiency = self
             .switch("ask-efficiency", tr("Ask before Efficiency mode"), s.ask_efficiency, |s, on| s.ask_efficiency = on, cx)
             .into_any_element();
-        // Only KWin lets a program arrange windows.
-        let arranges = self.monitor.read(cx).desktop().is_available();
         let on_top = self
             .switch("on-top", tr("Always on top"), s.always_on_top, |s, on| s.always_on_top = on, cx)
             .disabled(!arranges)
@@ -1059,6 +1078,12 @@ impl Shell {
                                         tr("Update speed"),
                                         tr("How often figures and charts are refreshed; slower uses less power"),
                                         speed,
+                                    ),
+                                    row(
+                                        "timer",
+                                        tr("Update speed when minimized"),
+                                        needs_kwin(tr("Uses less power while minimized; the tray icon is updated as seldom")),
+                                        minimized_speed,
                                     ),
                                     row("palette", tr("Theme"), tr("Colors of the window"), theme),
                                     row(

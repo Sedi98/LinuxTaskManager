@@ -29,6 +29,7 @@ The user clears the conversation between tasks, so anything the next one needs m
 - `packages.rs` finds the package a file belongs to and its summary (the Publisher and Description columns), on a thread of its own, and remembers the answers.
 - `windows.rs` lists the desktop's windows (`Snapshot.windows`) and arranges them, with `windows.js` inside KWin: it sends the
   list with `Report` and waits for orders in the answer to `Next`. Only `main.rs` may call `Desktop::follow`: unit tests run in the user's session.
+  It also tells whether all windows are minimized, and `Monitor` then samples at the setting's slower pace.
 - `tray.rs` is the tray icon (`ksni`, on a thread of its own); it tells `Shell::follow_tray` what was clicked. Only `main.rs` may
   call `Tray::new`. Hiding when minimized is done by `windows.js` and only while the icon is shown, or the window would be lost.
 - `shortcut.rs` gives Ctrl+Shift+Esc to a desktop entry of its own, through KDE's `org.kde.kglobalaccel`.

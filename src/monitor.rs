@@ -32,6 +32,12 @@ fn playhead(now: Instant, newest: Instant, interval: Option<Duration>) -> Instan
     now.checked_sub(interval + LATENESS).map_or(newest, |t| t.min(newest))
 }
 
+/// How long to wait between samples. `None` while updates are paused.
+fn pace(chosen: Option<Duration>, away: bool, minimized: Option<Duration>) -> Option<Duration> {
+    let chosen = chosen?;
+    Some(minimized.filter(|_| away).map_or(chosen, |m| m.max(chosen)))
+}
+
 /// Whether the figures of other users' processes are available.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Access {
@@ -59,6 +65,9 @@ pub struct Monitor {
     /// Snapshots without what only the newest one needs, see `set_aside`.
     history: VecDeque<(Instant, Snapshot)>,
     interval: Option<Duration>,
+    /// Whether every window is minimized, and the interval for that time. `None` keeps `interval`.
+    away: bool,
+    minimized: Option<Duration>,
     /// Since when the screen stays as it is, for as long as somebody holds Ctrl.
     held: Option<Instant>,
     /// What arrived since then, for the charts to go on without a gap.
@@ -104,6 +113,8 @@ impl Monitor {
             snapshot: Default::default(),
             history: VecDeque::new(),
             interval,
+            away: false,
+            minimized: None,
             held: None,
             waiting: Vec::new(),
             sampler: Default::default(),
@@ -111,6 +122,15 @@ impl Monitor {
             usage: UsageHistory(Arc::new(Mutex::new((usage_file, None)))),
             desktop,
         };
+        let away = this.desktop.away_changes();
+        cx.spawn(async move |this, cx| {
+            while let Ok(away) = away.recv().await {
+                if this.update(cx, |this, cx| this.repace(cx, |this| this.away = away)).is_err() {
+                    return;
+                }
+            }
+        })
+        .detach();
         this.start(cx);
         this
     }
@@ -143,6 +163,24 @@ impl Monitor {
     pub fn set_interval(&mut self, interval: Option<Duration>, cx: &mut Context<Self>) {
         self.interval = interval;
         self.start(cx);
+    }
+
+    pub fn set_minimized_interval(&mut self, interval: Option<Duration>, cx: &mut Context<Self>) {
+        self.repace(cx, |this| this.minimized = interval);
+    }
+
+    fn pace(&self) -> Option<Duration> {
+        pace(self.interval, self.away, self.minimized)
+    }
+
+    /// Makes a change and starts over if it gives another pace, so that a window that comes back
+    /// gets fresh figures at once.
+    fn repace(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Self)) {
+        let old = self.pace();
+        change(self);
+        if self.pace() != old {
+            self.start(cx);
+        }
     }
 
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
@@ -217,7 +255,7 @@ impl Monitor {
     /// Replaces the running loop, so a new interval applies at once.
     fn start(&mut self, cx: &mut Context<Self>) {
         let first = self.history.is_empty();
-        let (sampler, usage, interval) = (self.sampler.clone(), self.usage.clone(), self.interval);
+        let (sampler, usage, interval) = (self.sampler.clone(), self.usage.clone(), self.pace());
         let desktop = self.desktop.clone();
         self.task = Some(cx.spawn(async move |this, cx| {
             let executor = cx.background_executor().clone();
@@ -284,7 +322,7 @@ impl Monitor {
     pub fn chart_end(&self, now: Instant, smooth: bool) -> Option<Instant> {
         let newest = self.history.back()?.0;
         let now = self.held.map_or(now, |held| now.min(held));
-        Some(if smooth { playhead(now, newest, self.interval) } else { newest })
+        Some(if smooth { playhead(now, newest, self.pace()) } else { newest })
     }
 
     /// `(seconds before end, value)`, oldest first. Samples after `end` are negative.
@@ -354,6 +392,15 @@ mod tests {
     }
 
     #[test]
+    fn a_minimized_window_is_sampled_less_often() {
+        let s = Duration::from_secs;
+        assert_eq!(pace(Some(s(1)), false, Some(s(30))), Some(s(1)));
+        assert_eq!(pace(Some(s(1)), true, Some(s(30))), Some(s(30)));
+        assert_eq!(pace(Some(s(1)), true, None), Some(s(1)));
+        assert_eq!(pace(None, true, Some(s(30))), None, "paused stays paused");
+    }
+
+    #[test]
     fn charts_hold_still_when_paused_or_late() {
         let newest = Instant::now() + Duration::from_secs(100);
         let later = newest + Duration::from_secs(30);
@@ -372,6 +419,8 @@ impl Monitor {
             snapshot: Arc::new(snapshot),
             history: VecDeque::new(),
             interval: Some(Duration::from_secs(1)),
+            away: false,
+            minimized: None,
             held: None,
             waiting: Vec::new(),
             sampler: Default::default(),

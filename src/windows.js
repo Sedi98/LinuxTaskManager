@@ -29,7 +29,10 @@ function report() {
             });
         }
     }
-    tell("Report", JSON.stringify(list));
+    // Away when nothing but minimized windows is left of this program, the small one of Performance included.
+    // Not from `list`, which lacks a window that is hidden behind the tray icon.
+    const mine = workspace.stackingOrder.filter(w => w.pid === pid && usual(w) && w.normalWindow);
+    tell("Report", JSON.stringify(list), mine.length > 0 && mine.every(w => w.minimized));
 }
 
 // Titles can change many times a second.

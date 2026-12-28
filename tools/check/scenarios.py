@@ -478,7 +478,7 @@ def settings():
     a.do('click label:"Default start page: Processes"', 'wait 400', 'click role:menuitem label:Services', 'wait 500')
     check('start page', a.settings()['start_page'] == 'Services')
     a.choose('Theme: Light', 'Dark'); check('theme', a.settings()['appearance'] == 2)
-    a.do('scroll 700 500 0 -500', 'wait 500'); a.shot('settings-end'); a.do('scroll 700 500 0 -2000', 'wait 500'); a.shot('settings-keys'); a.do('scroll 700 500 0 2000', 'wait 300', 'scroll 700 500 0 -500', 'wait 500')
+    a.do('scroll 700 500 0 -500', 'wait 500'); a.shot('settings-end'); a.do('scroll 700 500 0 -2000', 'wait 500'); a.shot('settings-keys'); a.do('scroll 700 500 0 2000', 'wait 300', 'scroll 700 500 0 -570', 'wait 500')
     for name in ('Show kernel processes', 'Ask before ending a task', 'Ask before Efficiency mode'): a.do(f'click role:switch label:"{name}"', 'wait 300')
     check('switches', (a.settings()['show_kernel'], a.settings()['ask_to_end'], a.settings()['ask_efficiency']) == (False, True, False), a.settings())
     a.go('Details'); a.search('kthreadd'); check('kernel hidden', not any(r['label'].startswith('kthreadd,') for r in a.rows()))
@@ -755,6 +755,8 @@ def desktop_dark():
     a = App('desktop_dark', page='Settings', bus='unix:path=/nonexistent'); a.do('wait 5000'); a.shot('settings-no-kwin')
     off = [e.get('disabled') for n in ('Always on top', 'Minimize on use') for e in a.do(f'find role:switch label:"{n}"')['elements']]
     check('off without KWin', off == [True, True], off)
+    a.do('click label:"Update speed when minimized: Every 30 seconds"', 'wait 500', quiet=True); found = a.labels('role:menuitem')
+    check('no speed to choose without KWin', not found, found)
     return a
 
 def bus(service, path, *args):
@@ -775,6 +777,23 @@ def minimize():
     bus('org.kde.kglobalaccel', '/component/kwin', 'call', 'org.kde.kglobalaccel.Component', 'invokeShortcut', 's', 'Window Minimize'); time.sleep(.9)
 def hidden(i): return i['minimized'] and i['skipTaskbar'] and i['skipSwitcher'] and i['skipPager']
 def shown(i): return not i['minimized'] and not i['skipTaskbar'] and not i['skipSwitcher'] and not i['skipPager']
+
+def minimized():
+    """Fewer samples while every window is minimized, by what the program reads."""
+    panel(); a = App('minimized', page='Performance', hide_minimized=True); a.do('wait 2000'); look = own_window()
+    def reads(seconds=5):
+        def total(): return int(open(f'/proc/{a.proc.pid}/io').read().split()[1])
+        before = total(); time.sleep(seconds); return total() - before
+    # The least of three: what is read once after a start would pass for samples.
+    usual = min(reads() for _ in range(3)); check('samples while open', usual > 100_000, usual)
+    minimize(); time.sleep(2); slow = reads(); check('rarely while minimized', hidden(look()) and slow < usual / 4, (slow, usual))
+    click_icon(); time.sleep(1); back = reads(); check('as before once it is back', back > usual / 2, (back, usual))
+    a.go('Settings'); a.choose('Update speed when minimized: Every 30 seconds', 'Same as when open'); check('the choice is saved', a.settings()['minimized_speed'] == 0, a.settings())
+    a.shot('settings-minimized'); minimize(); time.sleep(2); same = reads(); check('the same speed if chosen', same > usual / 4, (same, usual))
+    click_icon(); time.sleep(1); a.choose('Update speed when minimized: Same as when open', 'Every 30 seconds'); a.go('Performance')
+    a.do('click role:button label:"More performance options"', 'wait 400', 'click role:menuitem label:"Graph summary view"', 'wait 2500'); click_icon(); time.sleep(1)
+    minimize(); time.sleep(2); summary = reads(); check('the small window keeps the speed', hidden(look()) and summary > usual / 2, (summary, usual))
+    return a
 
 def tray():
     """The icon in the system tray, and hiding the window behind it."""

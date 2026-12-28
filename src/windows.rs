@@ -84,6 +84,9 @@ struct Shared {
     orders: (async_channel::Sender<String>, async_channel::Receiver<String>),
     on_top: AtomicBool,
     hides: AtomicBool,
+    /// Whether this program's windows are all minimized, and every change of that.
+    away: AtomicBool,
+    away_changes: (async_channel::Sender<bool>, async_channel::Receiver<bool>),
     started: Instant,
 }
 
@@ -106,8 +109,9 @@ impl Link {
 
 #[zbus::interface(name = "org.taskmanager.Windows")]
 impl Link {
-    fn report(&self, list: &str, #[zbus(header)] header: Header<'_>) -> fdo::Result<()> {
+    fn report(&self, list: &str, away: bool, #[zbus(header)] header: Header<'_>) -> fdo::Result<()> {
         self.check(&header)?;
+        self.0.set_away(away);
         if let Some(windows) = parse(list)
             && self.0.state().windows.replace(Arc::new(windows)).is_none()
         {
@@ -155,6 +159,8 @@ impl Desktop {
             orders: async_channel::unbounded(),
             on_top: AtomicBool::new(false),
             hides: AtomicBool::new(false),
+            away: AtomicBool::new(false),
+            away_changes: async_channel::unbounded(),
             started: Instant::now(),
         }))
     }
@@ -191,6 +197,8 @@ impl Desktop {
                 }
             }
             self.state().windows = None;
+            // Nobody would tell that the window is back.
+            self.set_away(false);
             std::thread::sleep(BEAT);
         }
     }
@@ -222,6 +230,17 @@ impl Desktop {
         // This starts whatever isn't running yet.
         connection.call_method(Some(KWIN), "/Scripting", scripting, "start", &())?;
         Ok(())
+    }
+
+    fn set_away(&self, away: bool) {
+        if self.0.away.swap(away, Ordering::Relaxed) != away {
+            self.0.away_changes.0.try_send(away).ok();
+        }
+    }
+
+    /// Tells when all windows of this program get minimized, or one comes back. For one listener.
+    pub fn away_changes(&self) -> async_channel::Receiver<bool> {
+        self.0.away_changes.1.clone()
     }
 
     pub fn windows(&self) -> Arc<Vec<Window>> {
