@@ -4,11 +4,14 @@
 
 A Windows-style task manager for Linux, written in Rust with [GPUI Kit](https://gpui-kit.com).
 
-    cargo run --release
+## Install
 
-Packages (AppImage, deb, rpm, tar.gz; x64 and ARM64) are on the
-[Releases page](https://github.com/Sedi98/LinuxTaskManager/releases), once a version is published. They need
-glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 and later).
+The [Releases page](https://github.com/Sedi98/LinuxTaskManager/releases) has AppImage, deb, rpm and tar.gz packages
+for x64 and ARM64. They need glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 and later).
+
+To build from source, run `cargo run --release`. [CONTRIBUTING.md](CONTRIBUTING.md) lists what you need for that.
+
+## Pages and keys
 
 Pages: Processes, Performance, App history, Resource Monitor, Startup apps, Users, Details, Services, Settings.
 
@@ -54,13 +57,15 @@ Startup changes are written to `~/.config/autostart`; system files stay untouche
   (`libnvidia-ml`, part of the driver). It doesn't tell 3D from compute, nor how much of the computer's memory is used.
 - Several graphics cards, NVIDIA's driver and NPUs have only been tried with imitated ones, not with real hardware.
 - NPUs are shown for the drivers `intel_vpu` and `amdxdna`; others don't tell how busy they are.
-- Memory is each process's private part (resident minus shared), so it adds up sensibly.
+- Memory is each process's private part (resident minus shared), so that memory shared between processes isn't
+  counted again for each of them.
 
 ## Settings
 
-Start page, update speed, theme, language, always on top, minimize on use, the system tray icon, hiding when minimized, the application menu entry, Ctrl+Shift+Esc, measuring startup apps, admin rights, whether kernel threads are listed, and whether ending
-a task or turning on Efficiency mode asks first. Changes apply at once and are kept in
-`~/.config/task-manager/settings.json`, together with the window's size.
+Settings has the start page, update speed, theme and language. It also has switches for always on top, minimize on
+use, the tray icon, hiding when minimized, the application menu entry, Ctrl+Shift+Esc, measuring startup apps, admin
+rights and listing kernel threads. Two more choose whether ending a task or turning on Efficiency mode asks first.
+Changes apply at once. They are kept in `~/.config/task-manager/settings.json`, together with the window's size.
 
 "Show in the application menu" writes `task-manager.desktop` and its icon to `~/.local/share`, and
 removes them when switched off. The entry opens the program from where it was when you switched it on.
@@ -70,11 +75,12 @@ removes them when switched off. The entry opens the program from where it was wh
 21 languages: English, Arabic, Azerbaijani, Chinese (Simplified and Traditional), Dutch, French, German, Hindi,
 Indonesian, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish, Thai, Turkish, Ukrainian and
 Vietnamese. "Language" in Settings changes it at once; "Use system setting" goes by `LC_ALL`, `LC_MESSAGES`
-or `LANG` and by `LANGUAGE`, and is English for any other language. What comes from elsewhere stays as it is: names of
-programs, descriptions of services and packages, and messages of other programs, such as `systemctl`. Numbers are written
-the same way in every language. The entry in the application menu has the names in every language once you switch it on again. Arabic is written from
-right to left, but the window is laid out as in the others. Translations other than Azerbaijani have not been checked by
-native speakers: corrections are welcome.
+or `LANG` and by `LANGUAGE`, and is English for any other language.
+
+Names of programs, descriptions of services and packages, and messages from programs such as `systemctl` are not
+translated. Numbers are written the same way in every language. If the application menu entry lacks the name in your
+language, switch it off and on again. Arabic keeps the left-to-right layout. No native
+speaker has checked the translations other than Azerbaijani, and corrections are welcome.
 
 Arabic, Hindi, Thai, Chinese, Japanese and Korean need fonts of the system that have their letters. Noto (with Noto CJK)
 looks best and is also what Russian, Ukrainian and Vietnamese are shown in, where it is installed.
