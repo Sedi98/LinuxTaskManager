@@ -14,17 +14,9 @@ use std::{
     sync::{LazyLock, atomic::{AtomicUsize, Ordering}},
 };
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Language {
-    English,
-    Azerbaijani,
-}
-
 type Catalog = HashMap<&'static str, &'static str>;
 
 static CURRENT: AtomicUsize = AtomicUsize::new(0);
-
-static AZERBAIJANI: LazyLock<Catalog> = LazyLock::new(|| parse(include_str!("../locales/az.json")));
 
 fn parse(text: &'static str) -> Catalog {
     let all: HashMap<String, String> = serde_json::from_str(text).expect("bundled translations are valid");
@@ -33,35 +25,75 @@ fn parse(text: &'static str) -> Catalog {
     all.into_iter().map(|(english, other)| (keep(english), keep(other))).collect()
 }
 
+/// English, which the code is written in, and a file in `locales/` for each of the others:
+/// its variant, its code, which names the file and the setting and so can't change, and what it calls itself.
+macro_rules! languages {
+    ($($variant:ident $code:literal $name:literal,)*) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum Language {
+            English,
+            $($variant,)*
+        }
+
+        impl Language {
+            pub const ALL: [Self; [Self::English, $(Self::$variant),*].len()] = [Self::English, $(Self::$variant),*];
+
+            /// What the language calls itself, so that everyone finds their own.
+            pub fn name(self) -> &'static str {
+                match self {
+                    Self::English => "English",
+                    $(Self::$variant => $name,)*
+                }
+            }
+
+            pub fn code(self) -> &'static str {
+                match self {
+                    Self::English => "en",
+                    $(Self::$variant => $code,)*
+                }
+            }
+
+            /// The translations. English has none, as it is what the code says.
+            fn catalog(self) -> Option<&'static Catalog> {
+                match self {
+                    Self::English => None,
+                    $(Self::$variant => {
+                        static CATALOG: LazyLock<Catalog> =
+                            LazyLock::new(|| parse(include_str!(concat!("../locales/", $code, ".json"))));
+                        Some(&CATALOG)
+                    })*
+                }
+            }
+        }
+    };
+}
+
+languages! {
+    Arabic "ar" "العربية",
+    Azerbaijani "az" "Azərbaycanca",
+    German "de" "Deutsch",
+    Spanish "es" "Español",
+    French "fr" "Français",
+    Hindi "hi" "हिन्दी",
+    Indonesian "id" "Bahasa Indonesia",
+    Italian "it" "Italiano",
+    Japanese "ja" "日本語",
+    Korean "ko" "한국어",
+    Dutch "nl" "Nederlands",
+    Polish "pl" "Polski",
+    Portuguese "pt" "Português",
+    Russian "ru" "Русский",
+    Thai "th" "ไทย",
+    Turkish "tr" "Türkçe",
+    Ukrainian "uk" "Українська",
+    Vietnamese "vi" "Tiếng Việt",
+    SimplifiedChinese "zh-CN" "简体中文",
+    TraditionalChinese "zh-TW" "繁體中文",
+}
+
 impl Language {
-    pub const ALL: [Self; 2] = [Self::English, Self::Azerbaijani];
-
-    /// What the language calls itself, so that everyone finds their own.
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::English => "English",
-            Self::Azerbaijani => "Azərbaycanca",
-        }
-    }
-
-    /// Also names it in the saved settings, so it can't change later.
-    pub fn code(self) -> &'static str {
-        match self {
-            Self::English => "en",
-            Self::Azerbaijani => "az",
-        }
-    }
-
     pub fn from_code(code: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|l| l.code() == code)
-    }
-
-    /// The translations. English has none, as it is what the code says.
-    fn catalog(self) -> Option<&'static Catalog> {
-        match self {
-            Self::English => None,
-            Self::Azerbaijani => Some(&AZERBAIJANI),
-        }
     }
 
     fn get(self, english: &'static str) -> &'static str {
@@ -83,7 +115,23 @@ impl Language {
             return Self::English;
         }
         let wanted = set("LANGUAGE").unwrap_or(locale);
-        wanted.split(':').find_map(|l| Self::from_code(l.split(['_', '.', '@']).next()?)).unwrap_or(Self::English)
+        wanted.split(':').find_map(Self::of_locale).unwrap_or(Self::English)
+    }
+
+    /// The language of a locale such as `de_AT.UTF-8`.
+    fn of_locale(locale: &str) -> Option<Self> {
+        let mut parts = locale.split(['.', '@']).next()?.split(['_', '-']);
+        match parts.next()? {
+            // Chinese is written in two ways. The script says which, and without one the country does.
+            "zh" => {
+                let rest: Vec<_> = parts.collect();
+                let traditional = !rest.contains(&"Hans") && rest.iter().any(|p| matches!(*p, "Hant" | "TW" | "HK" | "MO"));
+                Some(if traditional { Self::TraditionalChinese } else { Self::SimplifiedChinese })
+            }
+            // The old code of Indonesian, which some systems still use.
+            "in" => Some(Self::Indonesian),
+            code => Self::from_code(code),
+        }
     }
 }
 
@@ -101,6 +149,10 @@ pub fn set(chosen: Option<Language>) {
     component::set_locale(language.code());
 }
 
+pub fn current() -> Language {
+    Language::ALL[CURRENT.load(Ordering::Relaxed)]
+}
+
 /// Teaches the component library, which has menus and buttons of its own, the languages it lacks.
 /// It can be called only once.
 pub fn extend_components() {
@@ -110,7 +162,7 @@ pub fn extend_components() {
 /// `english` in the current language. A word with two meanings that other languages keep apart
 /// begins with a note: `tr("engine|Copy")` is shown as "Copy" in English.
 pub fn tr(english: &'static str) -> &'static str {
-    Language::ALL[CURRENT.load(Ordering::Relaxed)].get(english)
+    current().get(english)
 }
 
 /// A text in every language.
@@ -125,7 +177,8 @@ pub const fn mark(english: &'static str) -> &'static str {
 
 /// A line of a `.desktop` file, with one more for every other language.
 pub fn entry_lines(english: &'static str, key: &str) -> String {
-    let other = |l: Language| Some(format!("{key}[{}]={}\n", l.code(), l.catalog()?.get(english)?));
+    // Desktop entries write `zh_CN`, as locales do.
+    let other = |l: Language| Some(format!("{key}[{}]={}\n", l.code().replace('-', "_"), l.catalog()?.get(english)?));
     format!("{key}={english}\n") + &Language::ALL.into_iter().filter_map(other).collect::<String>()
 }
 
@@ -249,8 +302,14 @@ mod tests {
     fn every_text_is_translated() {
         let used = used();
         assert!(used.len() > 400, "the search finds the texts: {}", used.len());
+        // The component library's texts are found by no search here, so all must have the same.
+        let components = |catalog: &'static Catalog| {
+            catalog.keys().copied().filter(|t| t.starts_with(COMPONENTS)).collect::<BTreeSet<_>>()
+        };
+        let expected = components(Language::Azerbaijani.catalog().unwrap());
         for language in Language::ALL {
             let Some(catalog) = language.catalog() else { continue };
+            assert_eq!(components(catalog), expected, "{}", language.code());
             let missing: Vec<_> = used.iter().filter(|t| !catalog.contains_key(t.as_str())).collect();
             assert!(missing.is_empty(), "missing in {}: {missing:#?}", language.code());
             let unused: Vec<_> =
@@ -283,9 +342,26 @@ mod tests {
         assert_eq!(system(&[]), Language::English);
         assert_eq!(system(&[("LANG", "az_AZ")]), Language::Azerbaijani);
         assert_eq!(system(&[("LANG", "az_AZ"), ("LC_MESSAGES", "en_US.UTF-8")]), Language::English);
-        assert_eq!(system(&[("LANG", "tr_TR.UTF-8"), ("LANGUAGE", "tr:az:en")]), Language::Azerbaijani);
+        assert_eq!(system(&[("LANG", "sv_SE.UTF-8"), ("LANGUAGE", "sv:az:en")]), Language::Azerbaijani);
         assert_eq!(system(&[("LANG", "az_AZ"), ("LC_ALL", "C.UTF-8")]), Language::English);
         assert_eq!(system(&[("LANG", "aztec")]), Language::English);
+        assert_eq!(system(&[("LANG", "pt_BR.UTF-8")]), Language::Portuguese);
+        assert_eq!(system(&[("LANG", "in_ID")]), Language::Indonesian);
+        for locale in ["zh_CN.UTF-8", "zh_SG", "zh", "zh_Hans_HK"] {
+            assert_eq!(system(&[("LANG", locale)]), Language::SimplifiedChinese, "{locale}");
+        }
+        for locale in ["zh_TW.UTF-8", "zh_HK", "zh-Hant", "zh_MO@stroke"] {
+            assert_eq!(system(&[("LANG", locale)]), Language::TraditionalChinese, "{locale}");
+        }
+    }
+
+    #[test]
+    fn languages_are_found_by_place_and_code() {
+        for language in Language::ALL {
+            // `tr` finds the current one by its place in `ALL`.
+            assert_eq!(Language::ALL[language as usize], language);
+            assert_eq!(Language::from_code(language.code()), Some(language));
+        }
     }
 
     #[test]

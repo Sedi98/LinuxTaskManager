@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+### Added
+- The interface in 19 more languages: Arabic, German, Spanish, French, Hindi, Indonesian, Italian, Japanese, Korean,
+  Dutch, Polish, Portuguese, Russian, Thai, Turkish, Ukrainian, Vietnamese, and Simplified and Traditional Chinese.
+  They are not checked by native speakers yet, and Arabic keeps the left-to-right layout.
+
 ## [0.1.0]
 
 First release.

@@ -28,8 +28,9 @@ If you change something visible, add a screenshot to the pull request.
 - `CLAUDE.md` has the code map and the conventions, useful for people too.
 - The code is not formatted with `rustfmt`. Don't run `cargo fmt`; follow the style around you.
 - Code and comments are in English.
-- Every text on screen goes through `tr("…")` or `tf!("…")` and needs a line in `locales/az.json`, or a test fails.
-  If you don't know Azerbaijani, write your best attempt and say so in the pull request.
+- Every text on screen goes through `tr("…")` or `tf!("…")` and needs a line in every file of `locales/`, or a test fails.
+  Where you don't know a language, write your best attempt and say so in the pull request.
+  Corrections of the translations by people who speak them are welcome.
 - The window never runs as root. The root helper only reads and accepts no commands.
 - Don't add a setting or button that does nothing. Forced or system-critical actions ask first.
 

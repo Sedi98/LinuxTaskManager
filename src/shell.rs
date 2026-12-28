@@ -376,6 +376,7 @@ impl Shell {
         }
         if old.language != self.settings.language {
             lang::set(self.settings.language);
+            crate::ui::use_fonts(cx);
             window.set_window_title(tr("Task Manager"));
             self.search.update(cx, |s, cx| s.set_placeholder(Self::search_hint(), window, cx));
             cx.refresh_windows();
@@ -626,10 +627,12 @@ impl Shell {
             .map(|this| if collapsed { this.w_9() } else { this.w_full().justify_start() })
             .aria_selected(active)
             .accessibility_label(tr(page.name()))
-            .when(collapsed, |this| this.tooltip(tr(page.name())))
+            // Also when expanded: a long name is cut short where a figure stands beside it.
+            .tooltip(tr(page.name()))
             .child(
                 h_flex()
                     .w_full()
+                    .min_w_0()
                     .gap_2()
                     .text_sm()
                     .font_medium()
@@ -644,11 +647,12 @@ impl Shell {
                             .child(icon(page.icon()).small()),
                     )
                     .when(!collapsed, |this| {
-                        this.child(div().flex_1().text_left().child(tr(page.name())))
+                        this.child(div().flex_1().min_w_0().truncate().text_left().child(tr(page.name())))
                     })
                     .when_some(badge, |this, badge| {
                         this.child(
                             div()
+                                .flex_none()
                                 .px_2()
                                 .py_0p5()
                                 .mr_1()
@@ -759,6 +763,8 @@ impl Shell {
             .accessibility_label(format!("{name}: {current}"))
             .dropdown_caret(true)
             .dropdown_menu_with_anchor(Anchor::TopRight, move |mut menu, _, _| {
+                // The languages don't fit a small window.
+                menu = menu.scrollable(options.len() > 10);
                 for (ix, (label, checked)) in options.iter().enumerate() {
                     let (pick, shell) = (pick.clone(), shell.clone());
                     menu = menu.item(PopupMenuItem::new(*label).checked(*checked).on_click(

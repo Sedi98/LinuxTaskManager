@@ -927,6 +927,26 @@ def language_tray():
     menu = json.dumps(bus(icons()[0], '/MenuBar', 'call', 'com.canonical.dbusmenu', 'GetLayout', 'iias', '--', '0', '-1', '0'), ensure_ascii=False); check('its menu', 'Tapşırıq menecerini aç' in menu, menu)
     untranslated(a); return a
 
+def language_menu():
+    """The list of languages is longer than a small window, and fonts change with the language: photos."""
+    a = App('language_menu', page='Settings'); a.do('resize 720 480', 'wait 600', 'scroll 500 300 0 -200', 'wait 500')
+    a.do('click label:"Language: English"', 'wait 500', 'scroll 590 330 0 -2000', 'wait 500', 'click label:"繁體中文"', 'wait 800')
+    check('the last language is reached', a.settings()['language'] == 'zh-TW', a.settings()); a.shot('lang-menu-zh-TW')
+    a.do('click label:"語言: 繁體中文"', 'wait 500', 'scroll 590 330 0 2000', 'wait 500', 'click label:"العربية"', 'wait 800'); a.shot('lang-menu-ar')
+    untranslated(a); return a
+
+def scripts(*codes):
+    """Other alphabets, for the photos: no letter may be lost or look unlike its neighbors."""
+    for code in codes:
+        words = json.load(open(ROOT + f'/locales/{code}.json'))
+        a = App('scripts_' + code, language=code); a.do('wait 1200'); a.shot(f'lang-{code}'); a.go(words['Performance']); a.do('wait 1200'); a.shot(f'lang-{code}-performance')
+        untranslated(a); a.close()
+    return a
+
+def scripts_fallback(): return scripts('ar', 'hi', 'th')
+def scripts_chosen(): return scripts('ru', 'vi', 'ja')
+def scripts_long(): return scripts('uk', 'fr', 'es')
+
 AZ = ('Proseslər', 'Performans', 'Tətbiq tarixçəsi', 'Resurs monitoru', 'Açılış tətbiqləri', 'İstifadəçilər', 'Təfərrüatlar', 'Xidmətlər', 'Ayarlar')
 
 def language_pages():

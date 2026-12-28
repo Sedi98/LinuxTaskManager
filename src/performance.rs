@@ -11,7 +11,7 @@ use crate::{
     sampler::{Composition, Disk, Net, Snapshot},
     settings::Settings,
     table_page::ChangeSettings,
-    ui::{DISPLAY_FONT, dot, footer, icon, page_header, placeholder, tabular_digits},
+    ui::{display_font, dot, footer, icon, page_header, placeholder, tabular_digits},
 };
 use gpui_kit::{
     component::{
@@ -622,7 +622,7 @@ impl PerformancePage {
                     )
                     .child(
                         div()
-                            .font_family(DISPLAY_FONT)
+                            .font_family(display_font(cx))
                             .font_semibold()
                             .truncate()
                             .map(|this| if ix < 2 { this.text_2xl() } else { this.text_lg() })
@@ -911,7 +911,7 @@ impl PerformancePage {
                     .child(
                         div()
                             .flex_none()
-                            .font_family(DISPLAY_FONT)
+                            .font_family(display_font(cx))
                             .text_lg()
                             .font_semibold()
                             .child(title),

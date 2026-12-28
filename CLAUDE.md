@@ -4,7 +4,7 @@ A Windows-style task manager in Rust with GPUI Kit (`gpui-kit` 1.1.0). The plann
 The user clears the conversation between tasks, so anything the next one needs must be in this file, not only in a reply.
 
 ## Talking with the user
-- Code and comments are in English, the interface in English and Azerbaijani.
+- Code and comments are in English, the interface in 21 languages.
 - A question ("can you…?") wants an answer, not code. Start work when asked to.
 - Ids such as P3 or G9 in commit messages are items of a finished feature list that no longer exists.
 
@@ -32,7 +32,7 @@ The user clears the conversation between tasks, so anything the next one needs m
 - `tray.rs` is the tray icon (`ksni`, on a thread of its own); it tells `Shell::follow_tray` what was clicked. Only `main.rs` may
   call `Tray::new`. Hiding when minimized is done by `windows.js` and only while the icon is shown, or the window would be lost.
 - `shortcut.rs` gives Ctrl+Shift+Esc to a desktop entry of its own, through KDE's `org.kde.kglobalaccel`.
-- `lang.rs` is the language of the interface, `locales/az.json` the translations by their English text.
+- `lang.rs` is the language of the interface, `locales/*.json` the translations by their English text, one file a language (`languages!` lists them).
 - `apps.rs` groups processes into apps. `rows.rs` turns data into sorted, filtered rows and defines the columns; it never draws.
 - `columns.rs` is each page's column `Layout` (shown, order, width), its file `columns.json` and the Select columns dialog.
 - `table_page.rs` draws every table page, its toolbar and right-click menu. `performance.rs` and `chart.rs` draw Performance.
@@ -45,7 +45,7 @@ The user clears the conversation between tasks, so anything the next one needs m
 - `affinity.rs` is the Set affinity dialog. `properties.rs` is the Properties dialog. `dump.rs` writes memory dumps with `gcore`, as root when it has to.
 - `ui.rs` holds shared looks (`page_header`, `panel`, `footer`, `dot`, `icon`), `format.rs` numbers, `testing.rs` fixtures, `ui_tests.rs` tests of the whole window.
 
-Every text on screen goes through `tr("…")`, or `tf!("… {name}", name)` instead of `format!`, and needs a line in `locales/az.json`; a unit test lists
+Every text on screen goes through `tr("…")`, or `tf!("… {name}", name)` instead of `format!`, and needs a line in every `locales/*.json`; a unit test lists
 what is missing or no longer used. Whole sentences only, no parts put together. `tr("engine|Copy")` tells two meanings apart. `mark("…")` is for text that is
 looked up later. What is saved, compared or an id stays in English: `Page::title`, `ColumnSpec.name`, `Group.title`, `commands::priority`. A cell with a fixed
 word is made by `word("Running")` and compared by `Cell.key`, never by its text. Searches compare with `lang::fold`. `windows.js` knows the main window by its title in any language.
@@ -98,7 +98,9 @@ menu, `TablePage::view_menu`, and `PerformancePage::menu`) must be kept by `Sett
 - In tests don't import `gpui_kit::*` through `use super::*`: its `test` macro replaces `#[test]`.
 - `line_clamp` with `text_right` drops words in the middle: use `truncate` and a tooltip.
 - The fonts had no `ə`: `tools/fonts/schwa.py` added it. A replaced font needs that again.
-- The component library has no Azerbaijani: `lang::extend_components` adds the `gpui_component.` lines of `az.json`, once per process.
+- The component library lacks most of the languages: `lang::extend_components` adds the `gpui_component.` lines of each file, once per process.
+- The bundled fonts have only Latin, and not all of Vietnamese. `ui::system_fonts` names system fonts for `vi`, `ru`, `uk` and CJK; left
+  to fallback, marks get lost, letters of several fonts mix or CJK turns serif. Arabic, Hindi and Thai fall back well. Arabic is not mirrored.
 
 - KWin gives script numbers out twice, so `/Scripting/ScriptN run` can reach another script: load one and call `start`.
 - KWin finds a hung window only when it is activated, and only on Wayland; `caption` then gains "(Not Responding)", `captionNormal` doesn't.

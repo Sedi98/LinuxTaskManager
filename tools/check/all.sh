@@ -28,6 +28,7 @@ batch "$run cards" "$run cards_dark"
 batch "$run users" "$run history" "$run history_dark"
 batch "$run resources" "$run resources_dark" "$run waits" "$run waits_small"
 batch "$run language" "$run language_pages" "$run language_small" "$run language_cards" "$run language_dialogs"
+batch "$run language_menu" "$run scripts_fallback" "$run scripts_chosen" "$run scripts_long"
 # The private desktops leave a few helpers behind; only those carry this folder in their settings.
 for p in /proc/[0-9]*; do
   tr '\0' '\n' < "$p/environ" 2>/dev/null | grep -qxE "XDG_CONFIG_HOME=$PWD/target/check/(kwin|cfg-shortcut)" && kill "${p#/proc/}"

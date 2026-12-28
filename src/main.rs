@@ -65,6 +65,7 @@ fn main() {
         let settings = settings::Settings::load();
         lang::extend_components();
         lang::set(settings.language);
+        ui::use_fonts(cx);
         let (width, height) = settings.size;
         let bounds = Bounds::centered(None, size(px(width as f32), px(height as f32)), cx);
         let options = WindowOptions {

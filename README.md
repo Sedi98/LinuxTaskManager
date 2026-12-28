@@ -67,13 +67,20 @@ removes them when switched off. The entry opens the program from where it was wh
 
 ## Language
 
-English and Azerbaijani. "Language" in Settings changes it at once; "Use system setting" goes by `LC_ALL`, `LC_MESSAGES`
+21 languages: English, Arabic, Azerbaijani, Chinese (Simplified and Traditional), Dutch, French, German, Hindi,
+Indonesian, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish, Thai, Turkish, Ukrainian and
+Vietnamese. "Language" in Settings changes it at once; "Use system setting" goes by `LC_ALL`, `LC_MESSAGES`
 or `LANG` and by `LANGUAGE`, and is English for any other language. What comes from elsewhere stays as it is: names of
 programs, descriptions of services and packages, and messages of other programs, such as `systemctl`. Numbers are written
-the same way in every language. The entry in the application menu has both names once you switch it on again.
+the same way in every language. The entry in the application menu has the names in every language once you switch it on again. Arabic is written from
+right to left, but the window is laid out as in the others. Translations other than Azerbaijani have not been checked by
+native speakers: corrections are welcome.
 
-Another language is one more file next to `locales/az.json`, with the English text on the left, and an entry in
-`Language` in `src/lang.rs`. A test lists what is missing.
+Arabic, Hindi, Thai, Chinese, Japanese and Korean need fonts of the system that have their letters. Noto (with Noto CJK)
+looks best and is also what Russian, Ukrainian and Vietnamese are shown in, where it is installed.
+
+Another language is one more file next to `locales/az.json`, with the English text on the left, and a line in
+`languages!` in `src/lang.rs`. A test lists what is missing.
 
 ## Columns
 

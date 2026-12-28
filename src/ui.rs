@@ -1,7 +1,7 @@
 //! Looks shared by every page: the color theme, headers, panels and status marks.
 
 use crate::{
-    lang::tf,
+    lang::{self, Language, tf},
     format::{count, duration},
     sampler::Snapshot,
 };
@@ -18,6 +18,51 @@ use std::{borrow::Cow, rc::Rc, sync::Arc};
 /// The typeface of titles and large figures.
 pub const DISPLAY_FONT: &str = "Red Hat Display";
 
+/// The system's fonts that write a language which the application's own can't, the best first: for text
+/// and titles, and for figures. Left to itself the system mixes letters of several fonts in one word,
+/// drops marks of Vietnamese, or takes a typeface with serifs.
+fn system_fonts(language: Language) -> [&'static [&'static str]; 2] {
+    const MONO: &[&str] = &["Noto Sans Mono", "DejaVu Sans Mono"];
+    match language {
+        Language::Russian | Language::Ukrainian | Language::Vietnamese => [&["Noto Sans", "DejaVu Sans"], MONO],
+        Language::Japanese => [&["Noto Sans CJK JP", "Source Han Sans JP"], &[]],
+        Language::Korean => [&["Noto Sans CJK KR", "Source Han Sans KR"], &[]],
+        Language::SimplifiedChinese => [&["Noto Sans CJK SC", "Source Han Sans SC"], &[]],
+        Language::TraditionalChinese => [&["Noto Sans CJK TC", "Source Han Sans TC"], &[]],
+        _ => [&[], &[]],
+    }
+}
+
+/// The typeface of titles and large figures in the current language.
+pub fn display_font(cx: &App) -> SharedString {
+    match system_fonts(lang::current())[0] {
+        [] => DISPLAY_FONT.into(),
+        // The theme has the one that was found for this language.
+        _ => cx.theme().font_family.clone(),
+    }
+}
+
+/// Gives both themes the fonts of the current language. Call it when the language changes.
+pub fn use_fonts(cx: &mut App) {
+    let installed = cx.text_system().all_font_names();
+    let [text, mono] = system_fonts(lang::current())
+        .map(|wanted| wanted.iter().find(|w| installed.iter().any(|i| i == *w)).map(|w| SharedString::from(*w)));
+    let load = |json| -> Rc<ThemeConfig> {
+        let mut theme: ThemeConfig = serde_json::from_str(json).expect("bundled themes are valid");
+        theme.font_family = text.clone().or(theme.font_family);
+        theme.mono_font_family = mono.clone().or(theme.mono_font_family);
+        Rc::new(theme)
+    };
+    let light = load(include_str!("../themes/light.json"));
+    let dark = load(include_str!("../themes/dark.json"));
+    Theme::update(cx, |theme| {
+        theme.light_theme = light;
+        theme.dark_theme = dark;
+    });
+    let mode = cx.theme().mode;
+    Theme::change(mode, None, cx);
+}
+
 /// Registers the application's own fonts and its light and dark themes.
 pub fn init(cx: &mut App) {
     let fonts: [&[u8]; 5] = [
@@ -29,15 +74,7 @@ pub fn init(cx: &mut App) {
     ];
     // Without them text falls back to the system's fonts, which is still usable.
     cx.text_system().add_fonts(fonts.map(Cow::Borrowed).to_vec()).ok();
-    let load = |json| -> Rc<ThemeConfig> {
-        Rc::new(serde_json::from_str(json).expect("bundled themes are valid"))
-    };
-    let light = load(include_str!("../themes/light.json"));
-    let dark = load(include_str!("../themes/dark.json"));
-    Theme::update(cx, |theme| {
-        theme.light_theme = light;
-        theme.dark_theme = dark;
-    });
+    use_fonts(cx);
 }
 
 /// An icon from the bundled set by file name.
@@ -60,7 +97,7 @@ pub fn page_header(title: &'static str, summary: impl Into<SharedString>, cx: &A
         .child(
             div()
                 .flex_none()
-                .font_family(DISPLAY_FONT)
+                .font_family(display_font(cx))
                 .text_2xl()
                 .font_semibold()
                 .child(title),
