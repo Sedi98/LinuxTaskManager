@@ -56,7 +56,7 @@ pub struct Monitor {
     /// What was last asked for. It can change while the password dialog is open.
     wants_full: bool,
     snapshot: Arc<Snapshot>,
-    /// Snapshots without their process lists.
+    /// Snapshots without what only the newest one needs, see `set_aside`.
     history: VecDeque<(Instant, Snapshot)>,
     interval: Option<Duration>,
     /// Since when the screen stays as it is, for as long as somebody holds Ctrl.
@@ -258,9 +258,9 @@ impl Monitor {
         }
         let now = Instant::now();
         if self.is_held() {
-            // Only the newest list of processes will be shown.
+            // Only the newest will be shown in full.
             if let Some((_, last)) = self.waiting.last_mut() {
-                last.procs = Default::default();
+                set_aside(last);
             }
             self.waiting.push((now, snapshot));
             return cx.emit(Waiting);
@@ -270,13 +270,13 @@ impl Monitor {
     }
 
     fn show(&mut self, time: Instant, mut snapshot: Snapshot) {
-        let procs = std::mem::take(&mut snapshot.procs);
+        let mut newest = set_aside(&mut snapshot);
         self.history.push_back((time, snapshot.clone()));
         // Keep one point past the edge so the line reaches the chart's border.
         while self.history.get(1).is_some_and(|(t, _)| time - *t > HISTORY + TRAIL) {
             self.history.pop_front();
         }
-        snapshot.procs = procs;
+        put_back(&mut snapshot, &mut newest);
         self.snapshot = Arc::new(snapshot);
     }
 
@@ -295,6 +295,23 @@ impl Monitor {
         };
         self.history.iter().map(|(t, s)| (age(*t), value(s))).collect()
     }
+}
+
+/// Takes out what the charts don't read, so that the last minute doesn't keep a copy of it for
+/// every sample. `put_back` returns it.
+fn set_aside(s: &mut Snapshot) -> Snapshot {
+    let mut aside = Snapshot::default();
+    put_back(&mut aside, s);
+    aside
+}
+
+fn put_back(to: &mut Snapshot, from: &mut Snapshot) {
+    use std::mem::swap;
+    swap(&mut to.procs, &mut from.procs);
+    swap(&mut to.history, &mut from.history);
+    swap(&mut to.windows, &mut from.windows);
+    swap(&mut to.held, &mut from.held);
+    swap(&mut to.power_trends, &mut from.power_trends);
 }
 
 #[cfg(test)]
@@ -317,6 +334,23 @@ mod tests {
             }
             last = Some(edge);
         }
+    }
+
+    #[test]
+    fn the_past_keeps_only_what_charts_read() {
+        let full = || Snapshot {
+            cpu: 5.,
+            procs: crate::testing::snapshot(vec![crate::testing::proc(1, "a", "A")]).procs,
+            history: Arc::new(crate::history::Usage { since: 1, apps: Vec::new() }),
+            power_trends: Arc::new([("a".into(), 1.)].into()),
+            ..Default::default()
+        };
+        let mut monitor = Monitor::fixed(Default::default());
+        monitor.show(Instant::now(), full());
+        let (_, past) = &monitor.history[0];
+        assert_eq!((past.cpu, past.procs.len(), past.history.since, past.power_trends.len()), (5., 0, 0, 0));
+        let now = monitor.snapshot();
+        assert_eq!((now.cpu, now.procs.len(), now.history.since, now.power_trends.len()), (5., 1, 1, 1));
     }
 
     #[test]

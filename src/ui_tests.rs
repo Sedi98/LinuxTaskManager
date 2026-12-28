@@ -246,6 +246,7 @@ fn figures_hold_still_while_ctrl_is_down(cx: &mut TestAppContext) {
         setup.monitor.update(cx, |m, cx| {
             let mut s = snapshot(procs());
             s.cpu = cpu;
+            s.history = std::sync::Arc::new(crate::history::Usage { since: cpu as u64, apps: Vec::new() });
             m.push(s, cx);
         });
         draw(cx);
@@ -266,6 +267,8 @@ fn figures_hold_still_while_ctrl_is_down(cx: &mut TestAppContext) {
     draw(cx);
     assert_eq!((cpu(cx), samples(cx)), (3., 3), "nothing is missing afterwards");
     assert_eq!(setup.monitor.read_with(cx, |m, _| m.snapshot().procs.len()), 3);
+    // Also what the earlier waiting samples had to give up.
+    assert_eq!(setup.monitor.read_with(cx, |m, _| m.snapshot().history.since), 3);
 
     // The dialog that Ctrl+N opens has the focus when Ctrl is let go.
     cx.simulate_modifiers_change(Modifiers::control());
