@@ -22,7 +22,7 @@ pub struct Percent {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Settings {
     pub appearance: Appearance,
-    /// `None` is the language of the system.
+    /// English unless chosen otherwise. `None` is the language of the system.
     pub language: Option<Language>,
     /// `None` pauses updates.
     pub interval: Option<Duration>,
@@ -88,7 +88,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             appearance: Appearance::System,
-            language: None,
+            language: Some(Language::English),
             interval: INTERVALS[1].0,
             minimized_interval: MINIMIZED_INTERVALS[2].0,
             start_page: Page::Processes,
@@ -146,7 +146,13 @@ impl Settings {
         if let Some((a, _)) = ix("appearance").and_then(|i| Appearance::ALL.get(i)) {
             s.appearance = *a;
         }
-        s.language = v["language"].as_str().and_then(Language::from_code);
+        // A written `null` is "Use system setting"; no key at all leaves the default.
+        if let Some(language) = v.get("language") {
+            s.language = match language.as_str() {
+                Some(code) => Language::from_code(code).or(s.language),
+                None => None,
+            };
+        }
         if let Some((d, _)) = ix("speed").and_then(|i| INTERVALS.get(i)) {
             s.interval = *d;
         }
@@ -284,6 +290,9 @@ mod tests {
             maximized: true,
         };
         assert_eq!(Settings::parse(&s.to_json()), s);
+        let system = Settings { language: None, ..Settings::default() };
+        assert_eq!(Settings::parse(&system.to_json()), system);
+        assert_eq!(Settings::parse("{}").language, Some(Language::English));
         assert_eq!(Settings::parse("not json"), Settings::default());
         assert_eq!(Settings::parse(r#"{"speed":99}"#), Settings::default());
         assert_eq!(Settings::parse(r#"{"size":[5,900]}"#).size, (720, 900));

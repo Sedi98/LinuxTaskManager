@@ -5,11 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.2.0]
+
 ### Added
 - While minimized, figures are updated every 30 seconds, which uses less power. Settings has other intervals, or the
   same speed as when open. This needs the KDE Plasma 6 desktop.
 
 ### Changed
+- The interface starts in English. To follow the language of the system, choose "Use system setting" in Settings.
 - Uses much less memory, about 50 MB less on an Intel laptop. OpenGL is now loaded only when Vulkan can't draw the window.
 - The charts of logical processors and GPU engines have a grid, as the large ones do.
 

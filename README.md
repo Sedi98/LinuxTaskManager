@@ -74,8 +74,8 @@ removes them when switched off. The entry opens the program from where it was wh
 
 21 languages: English, Arabic, Azerbaijani, Chinese (Simplified and Traditional), Dutch, French, German, Hindi,
 Indonesian, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish, Thai, Turkish, Ukrainian and
-Vietnamese. "Language" in Settings changes it at once; "Use system setting" goes by `LC_ALL`, `LC_MESSAGES`
-or `LANG` and by `LANGUAGE`, and is English for any other language.
+Vietnamese. The interface is in English until another language is chosen. "Language" in Settings changes it at once; "Use system
+setting" goes by `LC_ALL`, `LC_MESSAGES` or `LANG` and by `LANGUAGE`, and is English for any other language.
 
 Names of programs, descriptions of services and packages, and messages from programs such as `systemctl` are not
 translated. Numbers are written the same way in every language. If the application menu entry lacks the name in your
