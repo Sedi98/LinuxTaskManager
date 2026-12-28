@@ -5,11 +5,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
-### Added
-- The interface in 19 more languages: Arabic, German, Spanish, French, Hindi, Indonesian, Italian, Japanese, Korean,
-  Dutch, Polish, Portuguese, Russian, Thai, Turkish, Ukrainian, Vietnamese, and Simplified and Traditional Chinese.
-  They are not checked by native speakers yet, and Arabic keeps the left-to-right layout.
-
 ## [0.1.0]
 
 First release.
@@ -17,5 +12,9 @@ First release.
 ### Added
 - Processes, Performance, App history, Resource Monitor, Startup apps, Users, Details and Services pages.
 - Ending, suspending and prioritizing processes, managing services and startup apps, signing users off.
-- English and Azerbaijani interface, light and dark themes, tray icon, Ctrl+Shift+Esc.
+- Light and dark themes, tray icon, Ctrl+Shift+Esc.
+- The interface in 21 languages: English, Arabic, Azerbaijani, Chinese (Simplified and Traditional), Dutch, French,
+  German, Hindi, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Thai, Turkish, Ukrainian
+  and Vietnamese. Translations other than Azerbaijani are not checked by native speakers yet, and Arabic keeps the
+  left-to-right layout.
 - AppImage, deb, rpm and tar.gz packages for x64 and ARM64.
