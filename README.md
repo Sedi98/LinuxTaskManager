@@ -7,7 +7,8 @@ A Windows-style task manager for Linux, written in Rust with [GPUI Kit](https://
     cargo run --release
 
 Packages (AppImage, deb, rpm, tar.gz; x64 and ARM64) are on the
-[Releases page](https://github.com/Sedi98/LinuxTaskManager/releases), once a version is published.
+[Releases page](https://github.com/Sedi98/LinuxTaskManager/releases), once a version is published. They need
+glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 and later).
 
 Pages: Processes, Performance, App history, Resource Monitor, Startup apps, Users, Details, Services, Settings.
 

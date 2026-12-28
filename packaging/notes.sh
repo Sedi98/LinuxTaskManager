@@ -24,6 +24,6 @@ row() {
   row RPM rpm
   row Archive tar.gz
   echo
-  echo "SHA-256 checksums are in \`SHA256SUMS.txt\`. The ARM64 build has not been tried on a real desktop."
+  echo "SHA-256 checksums are in \`SHA256SUMS.txt\`. Needs glibc 2.39 or newer. The ARM64 build has not been tried on a real desktop."
 } > notes.md
 (cd dist && rm -f SHA256SUMS.txt && sha256sum -- * > SHA256SUMS.txt)
