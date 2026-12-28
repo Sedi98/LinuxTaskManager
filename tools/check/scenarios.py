@@ -951,8 +951,8 @@ def language():
     a.search('sleep 46001'); a.do('click role:cell label:sleep', 'wait 200', 'click role:button label:"Tapşırığı bitir"', 'wait 800'); check('commands work', x.poll() == -15, x.poll())
     a.go('Xidmətlər'); a.do('wait 1500'); a.search('ISLEYIR'.replace('S', 'Ş').replace('E', 'Ə')); found = [r['label'] for r in a.rows()]
     check('search in another alphabet', len(found) > 2 and all('İşləyir' in r for r in found), found[:3]); a.search('')
-    a.go('Ayarlar'); a.do('click role:button label:"İlkin ayarlara qaytar"', 'wait 700'); check('reset is English', a.settings()['language'] == 'en', a.settings())
-    a.choose('Theme: Use system setting', 'Dark'); a.choose('Language: English', 'Azərbaycanca'); untranslated(a); a.close()
+    a.go('Ayarlar'); a.do('click role:button label:"İlkin ayarlara qaytar"', 'wait 700'); check('reset follows the system', a.settings()['language'] is None, a.settings())
+    a.choose('Theme: Use system setting', 'Dark'); a.choose('Language: Use system setting', 'Azərbaycanca'); untranslated(a); a.close()
     a = App('language', keep=True); check('kept for the next start', 'Proseslər' in a.labels('role:button'), a.labels('role:button')); a.shot('language-dark')
     return a
 
