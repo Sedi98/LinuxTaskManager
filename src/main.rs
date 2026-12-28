@@ -43,6 +43,13 @@ mod ui_tests;
 use gpui_kit::{component::TitleBar, *};
 
 fn main() {
+    // glibc gives threads that allocate at once pools of their own, and each keeps what it freed.
+    // Two are plenty for the little this program does at once.
+    #[cfg(target_env = "gnu")]
+    // SAFETY: only sets a number, before any other thread exists.
+    unsafe {
+        libc::mallopt(libc::M_ARENA_MAX, 2);
+    }
     if std::env::args().nth(1).as_deref() == Some(admin::HELPER) {
         // An error here means the window is gone, and so is the reason to run.
         admin::run_helper().ok();
