@@ -307,7 +307,7 @@ mod tests {
 
     #[test]
     fn deleting_starts_again_from_zero() {
-        let dir = std::env::temp_dir().join(format!("task-manager-history-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("task-manager-app-history-{}", std::process::id()));
         let mut h = History { file: dir.join("h.json"), ..empty() };
         h.save().unwrap();
         assert!(!h.file.exists(), "nothing to keep yet");
