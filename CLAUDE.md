@@ -45,6 +45,10 @@ The user clears the conversation between tasks, so anything the next one needs m
 - `affinity.rs` is the Set affinity dialog. `properties.rs` is the Properties dialog. `dump.rs` writes memory dumps with `gcore`, as root when it has to.
 - `ui.rs` holds shared looks (`page_header`, `panel`, `footer`, `dot`, `icon`), `format.rs` numbers, `testing.rs` fixtures, `ui_tests.rs` tests of the whole window.
 
+- `vendor/gpui_renderer_wgpu` is a changed copy of that crate (`[patch.crates-io]`, see its `CHANGES.md`): Vulkan alone for a
+  real GPU, OpenGL only otherwise, which spares about 37 MB. A `gpui-kit` update can leave it unused: Cargo warns, and the
+  `renderer` scenario fails. `run.sh` doesn't build: run `cargo build --features driver` first, or it tests the old program.
+
 Every text on screen goes through `tr("…")`, or `tf!("… {name}", name)` instead of `format!`, and needs a line in every `locales/*.json`; a unit test lists
 what is missing or no longer used. Whole sentences only, no parts put together. `tr("engine|Copy")` tells two meanings apart. `mark("…")` is for text that is
 looked up later. What is saved, compared or an id stays in English: `Page::title`, `ColumnSpec.name`, `Group.title`, `commands::priority`. A cell with a fixed
@@ -60,6 +64,8 @@ that Properties and the like describe, also for kernel threads. It is built at e
 `build` runs while the table is being updated by a right click: reading the table there panics, so copy what it needs in `new`.
 To show a row on another page emit `Reveal`; Services waits until its list has loaded.
 Priority, affinity and realtime belong to threads: `ops.rs` changes each one, and `as_root` does it for what was denied.
+Memory: the last minute keeps only what charts read (`set_aside` in `monitor.rs`). Only the language in use may use
+`Language::catalog`, which keeps it; others are read for the moment. Measure RAM from disk, not `/tmp`, and compare RSS.
 On Performance a figure is a `spec` or counter in `PerformancePage::detail`; Copy takes it from there. An empty spec is not shown. What only a chart shows goes to `drawn`, for Copy.
 App history needs keys that stay the same at every start of an app: `history::key`, not `Group.key`. A group with a `cgroup` counts by
 that one's `cpu.stat`, which includes ended processes (of a terminal's time they are most), others by process: never both.
@@ -154,7 +160,7 @@ menu, `TablePage::view_menu`, and `PerformancePage::menu`) must be kept by `Sett
 - Use `desktop::program()`, never `current_exe`: in an AppImage that is a mount that root can't read.
 
 ## Finishing
-- `cargo build --release`, then open `target/release/task-manager` in the background for the user. If one
+- `cargo build --release` (link-time optimization: four minutes after a small change, seven from nothing), then open `target/release/task-manager` in the background for the user. If one
   you started is still open, stop that one first; ask before closing one you didn't start.
   While one is open, a new build only brings the old window forward (one window per settings folder).
 - Never show Claude's contribution in a commit in any form: no `Co-Authored-By: Claude`, no "Generated with Claude Code",
