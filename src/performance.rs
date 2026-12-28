@@ -489,7 +489,7 @@ impl PerformancePage {
                     .child(div().min_w_0().truncate().child(name))
                     .child(Self::mono(cx).flex_none().child(value)),
             )
-            .child(Self::frame(chart.grid(false), cx).h_16())
+            .child(Self::frame(chart, cx).h_16())
     }
 
     /// A chart for each engine of the GPU.
