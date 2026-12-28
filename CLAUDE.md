@@ -4,7 +4,7 @@ A Windows-style task manager in Rust with GPUI Kit (`gpui-kit` 1.1.0). The plann
 The user clears the conversation between tasks, so anything the next one needs must be in this file, not only in a reply.
 
 ## Talking with the user
-- Reply in Azerbaijani, plainly. Code and comments are in English, the interface in English and Azerbaijani.
+- Code and comments are in English, the interface in English and Azerbaijani.
 - A question ("can you…?") wants an answer, not code. Start work when asked to.
 - Ids such as P3 or G9 in commit messages are items of a finished feature list that no longer exists.
 
