@@ -257,6 +257,8 @@ struct Cached {
     arch: Option<&'static str>,
     /// `None` when this user can't see its open files.
     drm_fds: Option<Vec<String>>,
+    /// The highest working set known so far.
+    peak: u64,
 }
 
 /// Processor time so far, in ticks.
@@ -698,6 +700,7 @@ impl Sampler {
             session: read_num(format!("/proc/{pid}/sessionid")).filter(|n| *n != u32::MAX),
             arch: None,
             drm_fds,
+            peak: 0, // read by `procs`
         }
     }
 
@@ -730,7 +733,7 @@ impl Sampler {
             let Ok(uid) = fs::metadata(&dir).map(|m| m.uid()) else { continue };
             let id = ProcId { pid, start: st.start };
             let kernel = pid == 2 || st.ppid == 2;
-            let info = match self.cache.remove(&id) {
+            let mut info = match self.cache.remove(&id) {
                 Some(c) if !refresh && c.comm == st.comm => c,
                 old => {
                     let mut new = self.describe(pid, uid, kernel, &st.comm);
@@ -746,6 +749,11 @@ impl Sampler {
                     {
                         new.group = old.group;
                     }
+                    // Its file is costly to read, so only as often as the rest of this. It replaces what
+                    // was known: a new program in the same process starts counting again.
+                    if !kernel {
+                        new.peak = read(format!("{dir}/status")).and_then(|t| parse_peak(&t)).unwrap_or(0);
+                    }
                     new
                 }
             };
@@ -757,7 +765,9 @@ impl Sampler {
                 .collect();
             let size = |ix: usize| sizes.get(ix).copied().unwrap_or(0);
             let working_set = size(1);
-            let peak = if kernel { None } else { read(format!("{dir}/status")).and_then(|t| parse_peak(&t)) };
+            // Between readings the working set can pass what was read. The kernel also updates the
+            // peak a little later.
+            info.peak = info.peak.max(working_set);
             let io = match &all {
                 Some(all) => all.io.get(&id).copied(),
                 None => read(format!("{dir}/io")).map(|t| parse_io(&t)),
@@ -795,8 +805,7 @@ impl Sampler {
                 cpu_ms: (st.cpu as f64 * 1000. / self.tick_hz) as u64,
                 mem: working_set.saturating_sub(size(2)),
                 working_set,
-                // The kernel updates the peak a little later.
-                peak: peak.unwrap_or(0).max(working_set),
+                peak: info.peak,
                 delta,
                 commit: size(5),
                 faults: st.faults,
