@@ -53,13 +53,21 @@ macro_rules! languages {
                 }
             }
 
-            /// The translations. English has none, as it is what the code says.
+            /// The file in `locales/`. English has none, as it is what the code says.
+            fn file(self) -> Option<&'static str> {
+                match self {
+                    Self::English => None,
+                    $(Self::$variant => Some(include_str!(concat!("../locales/", $code, ".json"))),)*
+                }
+            }
+
+            /// The translations, read once and kept for good: only ever ask for the language in use.
             fn catalog(self) -> Option<&'static Catalog> {
                 match self {
                     Self::English => None,
                     $(Self::$variant => {
                         static CATALOG: LazyLock<Catalog> =
-                            LazyLock::new(|| parse(include_str!(concat!("../locales/", $code, ".json"))));
+                            LazyLock::new(|| parse(Language::$variant.file().unwrap_or_default()));
                         Some(&CATALOG)
                     })*
                 }
@@ -104,6 +112,11 @@ impl Language {
             eprintln!("No translation: {english}");
             plain(english)
         })
+    }
+
+    /// Its translations, read for this once: `catalog` would keep them.
+    fn read(self) -> Option<HashMap<String, String>> {
+        Some(serde_json::from_str(self.file()?).expect("bundled translations are valid"))
     }
 
     /// The first language that the user's session asks for and that is here.
@@ -166,8 +179,9 @@ pub fn tr(english: &'static str) -> &'static str {
 }
 
 /// A text in every language.
-pub fn every(english: &'static str) -> Vec<&'static str> {
-    Language::ALL.into_iter().map(|l| l.get(english)).collect()
+pub fn every(english: &'static str) -> Vec<String> {
+    let other = |l: Language| l.read().and_then(|mut all| all.remove(english));
+    Language::ALL.into_iter().map(|l| other(l).unwrap_or_else(|| plain(english).into())).collect()
 }
 
 /// Marks an English text that is looked up later, so that the test finds it.
@@ -178,7 +192,7 @@ pub const fn mark(english: &'static str) -> &'static str {
 /// A line of a `.desktop` file, with one more for every other language.
 pub fn entry_lines(english: &'static str, key: &str) -> String {
     // Desktop entries write `zh_CN`, as locales do.
-    let other = |l: Language| Some(format!("{key}[{}]={}\n", l.code().replace('-', "_"), l.catalog()?.get(english)?));
+    let other = |l: Language| Some(format!("{key}[{}]={}\n", l.code().replace('-', "_"), l.read()?.get(english)?));
     format!("{key}={english}\n") + &Language::ALL.into_iter().filter_map(other).collect::<String>()
 }
 
@@ -225,7 +239,7 @@ struct Components;
 
 impl Backend for Components {
     fn available_locales(&self) -> Vec<Cow<'_, str>> {
-        Language::ALL.into_iter().filter(|l| l.catalog().is_some()).map(|l| l.code().into()).collect()
+        Language::ALL.into_iter().filter(|l| l.file().is_some()).map(|l| l.code().into()).collect()
     }
 
     fn translate(&self, locale: &str, key: &str) -> Option<Cow<'_, str>> {
@@ -233,8 +247,8 @@ impl Backend for Components {
     }
 
     fn messages_for_locale(&self, locale: &str) -> Option<Vec<(Cow<'_, str>, Cow<'_, str>)>> {
-        let own = Language::from_code(locale)?.catalog()?.iter().filter(|(key, _)| key.starts_with(COMPONENTS));
-        Some(own.map(|(key, text)| ((*key).into(), (*text).into())).collect())
+        let own = Language::from_code(locale)?.read()?.into_iter().filter(|(key, _)| key.starts_with(COMPONENTS));
+        Some(own.map(|(key, text)| (key.into(), text.into())).collect())
     }
 }
 
@@ -332,6 +346,14 @@ mod tests {
         assert_eq!(fill("{b}, {a}", &[("a", &1), ("b", &2)]), "2, 1");
         assert_eq!(tr("engine|Copy"), "Copy");
         assert_eq!(Language::Azerbaijani.get("Processes"), "Proseslər");
+    }
+
+    #[test]
+    fn a_text_in_every_language() {
+        let all = every("Processes");
+        assert_eq!(all.len(), Language::ALL.len());
+        assert_eq!([&all[0], &all[Language::Azerbaijani as usize]], ["Processes", "Proseslər"]);
+        assert!(entry_lines("Task Manager", "Name").lines().count() == Language::ALL.len());
     }
 
     #[test]
