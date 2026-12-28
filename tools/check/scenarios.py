@@ -680,6 +680,25 @@ def summary():
     check('closing the program closes both', a.proc.poll() == 0, a.proc.poll())
     a.close()
 
+def renderer():
+    """OpenGL is loaded only when Vulkan won't do, and then draws every window as before."""
+    mesa_gl = lambda a: 'libgallium' in open(f'/proc/{a.proc.pid}/maps').read()
+    # A loader that is pointed at no driver, as on a computer without Vulkan.
+    for case, env in (('vulkan', {}), ('opengl', {'VK_DRIVER_FILES': '/nonexistent'})):
+        for wayland in (False, True):
+            name = f'renderer_{case}' + ('_wayland' if wayland else '')
+            a = App(name, page='Performance', wayland=wayland, env=env); a.do('wait 1500')
+            check(f'{name}: OpenGL only without Vulkan', mesa_gl(a) == (case == 'opengl'), mesa_gl(a))
+            if not wayland: photo(f'{OUT}/shots/{name}.png')
+            main = set(windows())
+            a.do('click role:button label:"More performance options"', 'wait 400', 'click role:menuitem label:"Graph summary view"', 'wait 3000')
+            check(f'{name}: a second window', len(a.do('windows')['windows']) == 2, a.do('windows'))
+            small = [w for w in windows() if w not in main]
+            if not wayland and small: photo(f'{OUT}/shots/{name}_summary.png', small[0])
+            check(f'{name}: still runs', a.proc.poll() is None, a.proc.poll())
+            a.close()
+    return a
+
 def opener(name, *args, platform='wayland'):
     """A program with windows, listed as an app called `name`."""
     env = dict(os.environ, QT_QPA_PLATFORM=platform, ACTIVE_LOG=f'{OUT}/active-{name}')

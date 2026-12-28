@@ -42,6 +42,10 @@ strip = true
 lto = "fat"
 codegen-units = 1
 
+# Loads OpenGL only when Vulkan won't do: see vendor/gpui_renderer_wgpu/CHANGES.md.
+[patch.crates-io]
+gpui_renderer_wgpu = { path = "vendor/gpui_renderer_wgpu" }
+
 # Libraries that are loaded while running are named by hand: the tools don't see them.
 [package.metadata.deb]
 name = "linux-task-manager"
