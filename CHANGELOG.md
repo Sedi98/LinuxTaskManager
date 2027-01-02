@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.3.0]
+
 ### Added
 - The version at the bottom right of every page; a click shows what is new in it. When the program opens, it asks GitHub
   for a newer release. If there is one, a dialog shows its changes and can update to it at once; with "Later" it waits

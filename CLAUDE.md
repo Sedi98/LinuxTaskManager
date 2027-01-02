@@ -153,7 +153,7 @@ menu, `TablePage::view_menu`, and `PerformancePage::menu`) must be kept by `Sett
 - Started by hand, `dbus-run-session` leaves helpers that keep a pipe open: send its output to a file, not to `grep`.
 - Pid 1 and kernel threads are no `target`, so their menus lack most commands: pick another process to check with.
 - Password dialogs are faked in the checks. Real root behavior needs the user: ask them to try it, and say it is unconfirmed until they do.
-- Not yet confirmed by the user on the real system: updating an AppImage, deb or rpm, password dialogs and what runs after them (dumps, priority, affinity, tasks as root),
+- Not yet confirmed by the user on the real system: the password when a deb or rpm is updated (the commands worked as root in containers), password dialogs and what runs after them (dumps, priority, affinity, tasks as root),
   admin mode's figures and names for other users' processes, sign-off, lock and messages, restarting the panel, the startup measurement,
   the tray icon in Plasma, Ctrl+Shift+Esc and holding Ctrl on a real keyboard. NVIDIA, a second GPU and NPUs were never tried on real hardware.
 
