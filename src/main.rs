@@ -10,6 +10,7 @@ mod dump;
 mod format;
 mod gpu;
 mod history;
+mod install;
 mod instance;
 mod lang;
 mod message;
@@ -33,6 +34,7 @@ mod startup;
 mod table_page;
 mod tray;
 mod ui;
+mod updates;
 mod waits;
 mod windows;
 #[cfg(test)]
@@ -106,6 +108,7 @@ fn main() {
                 shell.remember_window(window, cx);
                 shell.remember_columns(&columns::file(), cx);
                 shell.follow_tray(tray::Tray::new(), window, cx);
+                updates::check(window, cx);
                 shell
             })
         })

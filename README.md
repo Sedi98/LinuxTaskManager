@@ -291,6 +291,17 @@ sessions are in the background.
 Opening the program again brings the open window forward. On Wayland only a launcher, such as the
 application menu, can hand over the focus; from a terminal the window may just ask for attention.
 
+## New versions
+
+When it opens, the program asks GitHub once, with `curl`, for the latest release, and sends nothing about you or the
+computer. If there is a newer one, a dialog shows what changed. "Update" downloads it, compares its SHA-256 with the
+one GitHub gives, and installs it: an AppImage or the program from the archive is replaced, a deb or rpm goes to
+`apt-get`, `dnf` or `zypper` through `pkexec`, which asks for the password. "Later" closes the dialog; the new number
+stays beside yours at the bottom right, and a click there opens it again. Nothing is installed without asking.
+
+A copy you built yourself, or one in a folder where you can't write, opens the download page instead. Without a
+connection only your version is shown; click it to read what is new in it.
+
 ## Run new task
 
 `Browse…` picks a program, and the arrow in the field lists the last 15 commands, kept in

@@ -40,6 +40,10 @@ The user clears the conversation between tasks, so anything the next one needs m
   Its Graph summary view is a second `PerformancePage`, with `home` set, in a window of its own. `network.rs` is the Network details dialog.
 - `shell.rs` is the window: title bar, sidebar, search, Settings page, shortcuts. `settings.rs` saves preferences.
 - `new_task.rs` is the Run new task dialog and its history. `instance.rs` keeps to one window, `desktop.rs` writes the menu entry.
+- `updates.rs` is the version in the footer, its changes (from `CHANGELOG.md`, built in) and the question to GitHub for a newer release, with `curl`.
+  Only `main.rs` may call `check`, which offers it in a dialog. It fails silently. The newer release is a `Global`, as every page draws the footer.
+- `install.rs` updates this copy the way it was installed (`Way`): AppImage and archive are replaced, deb and rpm go to their manager through
+  `pkexec`, anything else (also Cargo's output) opens the download page. The release's file names are those of `release.yml`.
 - `commands.rs` decides when to ask first and runs changes in the background; `ops.rs` makes the changes.
   Work with an answer goes through `commands::fetch`, without one through `spawn`.
 - `sessions.rs` reads who is signed in (`loginctl`, in `Source.logins`, only while Users is open) and holds what can be done to a `Login`. `message.rs` is the Send message dialog.
@@ -128,6 +132,7 @@ menu, `TablePage::view_menu`, and `PerformancePage::menu`) must be kept by `Sett
 - Only components can be found, not a `div` with a role. What a dialog says is read by copying it (`properties` in `scenarios.py`).
 - `systemctl` is faked for everything but reading (`show`, `list-unit-files`, `is-active`): `--user` would reach the real session.
 - `xdg-open` is faked (`tools/check/bin`); `App.opened()` tells what it was last asked for.
+- `curl` is faked and offline; `App(env={'FAKE_RELEASE': '9.8.7'})` makes it tell of that release (see `update_install`).
 - The system bus in the checks is the real one. `loginctl`, `busctl`, `runuser`, `write` and `systemsettings` are faked in
   `tools/check/bin`, or a check could sign the user off; `App.orders()` tells what they were asked. Fake any new such program
   before writing code that calls it, and never try sign-off, lock or switch commands by hand.
@@ -148,7 +153,7 @@ menu, `TablePage::view_menu`, and `PerformancePage::menu`) must be kept by `Sett
 - Started by hand, `dbus-run-session` leaves helpers that keep a pipe open: send its output to a file, not to `grep`.
 - Pid 1 and kernel threads are no `target`, so their menus lack most commands: pick another process to check with.
 - Password dialogs are faked in the checks. Real root behavior needs the user: ask them to try it, and say it is unconfirmed until they do.
-- Not yet confirmed by the user on the real system: password dialogs and what runs after them (dumps, priority, affinity, tasks as root),
+- Not yet confirmed by the user on the real system: updating an AppImage, deb or rpm, password dialogs and what runs after them (dumps, priority, affinity, tasks as root),
   admin mode's figures and names for other users' processes, sign-off, lock and messages, restarting the panel, the startup measurement,
   the tray icon in Plasma, Ctrl+Shift+Esc and holding Ctrl on a real keyboard. NVIDIA, a second GPU and NPUs were never tried on real hardware.
 

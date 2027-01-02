@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+"""Stands in for GitHub. Without FAKE_RELEASE there is no connection; with it, that version is the newest. Its
+archive is the file FAKE_ARCHIVE, which takes as long as there is a `.hold` beside it. FAKE_SUM is what GitHub says about it, if that isn't true."""
+import hashlib, json, os, shutil, sys, time
+
+release, archive = os.environ.get('FAKE_RELEASE'), os.environ.get('FAKE_ARCHIVE')
+if not release: sys.exit(6)
+if '-o' in sys.argv:
+    wanted = f'https://github.com/Sedi98/LinuxTaskManager/releases/download/v{release}/LinuxTaskManager-linux-x64.tar.gz'
+    if not archive or sys.argv[-1] != wanted: sys.exit(22)
+    for _ in range(300):
+        if not os.path.exists(archive + '.hold'): break
+        time.sleep(.1)
+    shutil.copyfile(archive, sys.argv[sys.argv.index('-o') + 1]); sys.exit()
+body = """### Added
+- A made-up change, written in so many words that it has to go on in a second line of the dialog.
+- `Another` one.
+
+### Fixed
+- A made-up mistake.
+
+## Download
+
+Not shown"""
+digest = os.environ.get('FAKE_SUM') or (hashlib.sha256(open(archive, 'rb').read()).hexdigest() if archive else None)
+assets = [{'name': 'LinuxTaskManager-linux-x64.tar.gz', 'digest': f'sha256:{digest}'}] if archive else []
+print(json.dumps({'tag_name': 'v' + release, 'body': body, 'assets': assets}))

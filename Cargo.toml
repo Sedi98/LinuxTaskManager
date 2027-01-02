@@ -56,7 +56,7 @@ section = "utils"
 priority = "optional"
 extended-description = "A Windows-style task manager for Linux, written in Rust with GPUI Kit."
 depends = "$auto, libegl1, libvulkan1, libwayland-client0, libwayland-egl1"
-recommends = "pkexec | policykit-1, gdb, iw, iproute2"
+recommends = "pkexec | policykit-1, gdb, iw, iproute2, curl"
 assets = [
   ["target/release/task-manager", "usr/bin/task-manager", "755"],
   ["packaging/linux/task-manager.desktop", "usr/share/applications/task-manager.desktop", "644"],
@@ -90,3 +90,4 @@ polkit = "*"
 gdb = "*"
 iw = "*"
 iproute = "*"
+curl = "*"

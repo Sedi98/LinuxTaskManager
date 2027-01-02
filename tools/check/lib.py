@@ -30,7 +30,7 @@ def stat(pid): return open(f'/proc/{pid}/stat').read().rsplit(')', 1)[1].split()
 
 class App:
     """One running window. `do` sends a driver command; a failed one is reported."""
-    def __init__(self, name, page='Processes', size='1360x900', pkexec=None, wayland=False, keep=False, path='', bus=None, env={}, **settings):
+    def __init__(self, name, page='Processes', size='1360x900', pkexec=None, wayland=False, keep=False, path='', bus=None, env={}, program=BIN, **settings):
         more = env
         self.name, self.cfg = name, f'{OUT}/cfg-{name}'
         # `keep` opens it again with what it saved; `size=None` leaves the size to the program.
@@ -52,7 +52,7 @@ class App:
         env.update(more)
         if bus: env['DBUS_SESSION_BUS_ADDRESS'] = bus
         self.env = env; self.log = f'{OUT}/app-{name}.log'
-        self.proc = subprocess.Popen([BIN], env=env, stdout=subprocess.DEVNULL, stderr=open(self.log, 'w'))
+        self.proc = subprocess.Popen([program], env=env, stdout=subprocess.DEVNULL, stderr=open(self.log, 'w'))
         for _ in range(100):
             if os.path.exists(sock): break
             time.sleep(.1)

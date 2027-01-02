@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+### Added
+- The version at the bottom right of every page; a click shows what is new in it. When the program opens, it asks GitHub
+  for a newer release. If there is one, a dialog shows its changes and can update to it at once; with "Later" it waits
+  beside the version. This works for the AppImage, deb, rpm and tar.gz packages and needs `curl`.
+
 ## [0.2.0]
 
 ### Added

@@ -3,7 +3,7 @@
 Only touch processes started here, and never start, stop or change a real service.
 Give every scenario its own first digits for `sleep`, so searches can't match another's.
 """
-import glob, json, os, shutil, signal, subprocess, sys, threading, time
+import glob, json, os, shutil, signal, subprocess, sys, tempfile, threading, time
 from lib import *
 
 started = []
@@ -936,6 +936,60 @@ def untranslated(a):
     missing = [l for l in open(a.log).read().split('\n') if l.startswith('No translation')]
     check('everything is translated', not missing, missing)
 
+def button(label): return f'role:button label:"{label}"'
+def this_version(): return next(l for l in open(ROOT + '/Cargo.toml') if l.startswith('version')).split('"')[1]
+
+def updates():
+    """The version in the footer: what is new in it, and in a newer release, which is offered at the start."""
+    current = this_version(); old = button(f'What’s new in version {current}')
+    for release in ('', current):
+        a = App('updates', env={'FAKE_RELEASE': release}); a.do('wait 800'); names = a.labels('role:button')
+        check(f'nothing is offered, GitHub has {release or "no answer"}', len(a.labels(old)) == 1 and 'Later' not in names, names)
+        if not release:
+            a.shot('version'); a.do('click ' + old, 'wait 700'); a.shot('version-changes'); names = a.labels('role:button')
+            check('its changes', 'Close' in names and 'Open download page' not in names, names)
+        a.close()
+    a = App('updates', env={'FAKE_RELEASE': '9.8.7'}); a.do('wait 800'); new = button(f'Version 9.8.7 is available, you have {current}')
+    check('offered at the start', len(a.labels(button('Later'))) == 1, a.labels('role:button')); a.shot('update-changes')
+    a.do('click ' + button('Later'), 'wait 600'); check('Later closes it', not a.labels(button('Later'))); a.shot('update')
+    for page in ('Performance', 'Settings'): a.go(page); check('on ' + page, len(a.labels(new)) == 1, a.labels('role:button'))
+    # What Cargo built isn't replaced.
+    a.do('click ' + new, 'wait 700', 'click ' + button('Open download page'), 'wait 700')
+    check('opens the release', a.opened() == 'https://github.com/Sedi98/LinuxTaskManager/releases/tag/v9.8.7', a.opened())
+    return a
+
+def update_install():
+    """A copy of the program from the archive replaces itself and starts again."""
+    import tarfile
+    # Outside of Cargo's folder, which the program knows by its mark.
+    place = tempfile.mkdtemp(prefix='task-manager-check-'); program, marker = place + '/task-manager', place + '/started'
+    try:
+        shutil.copy(BIN, program); os.makedirs(place + '/linux-task-manager')
+        with open(place + '/linux-task-manager/task-manager', 'w') as f: f.write(f'#!/bin/sh\necho "$$" > {marker}\n')
+        archive = place + '/new.tar.gz'
+        with tarfile.open(archive, 'w:gz') as t: t.add(place + '/linux-task-manager', 'linux-task-manager')
+        shutil.rmtree(place + '/linux-task-manager'); size = os.path.getsize(program); env = {'FAKE_RELEASE': '9.8.7', 'FAKE_ARCHIVE': archive}
+        a = App('update_install', program=program, env=dict(env, FAKE_SUM='0' * 64)); a.do('wait 800', 'click ' + button('Update'), 'wait 3000'); a.shot('update-damaged')
+        check('a damaged file changes nothing', os.path.getsize(program) == size and sorted(os.listdir(place)) == ['new.tar.gz', 'task-manager'], os.listdir(place))
+        check('and can be tried again', any('is available' in l for l in a.labels('role:button')), a.labels('role:button')); a.close()
+        open(archive + '.hold', 'w').close(); a = App('update_install', program=program, env=env); a.do('wait 800', 'click ' + button('Update'), 'wait 700')
+        check('says that it is installing', 'Installing version 9.8.7…' in a.labels('role:button'), a.labels('role:button')); os.remove(archive + '.hold'); a.do('wait 2000'); a.shot('update-installed')
+        check('the new one is in place', os.path.getsize(program) < 1000 and sorted(os.listdir(place)) == ['new.tar.gz', 'task-manager'], os.listdir(place))
+        check('it waits for the restart', a.proc.poll() is None and not os.path.exists(marker)); a.do('click ' + button('Later'), 'wait 500')
+        a.do('click ' + button('Version 9.8.7 is installed'), 'wait 600', 'click ' + button('Restart'), quiet=True)
+        try: a.proc.wait(8)
+        except subprocess.TimeoutExpired: pass
+        time.sleep(1); check('restarts as the new one', a.proc.poll() is not None and os.path.exists(marker), a.proc.poll())
+        if a.proc.poll() is None: a.close()
+    finally: shutil.rmtree(place)
+
+def updates_small():
+    """The longest footer in the smallest window, in the dark."""
+    for code in ('az', 'fr'):
+        words = json.load(open(ROOT + f'/locales/{code}.json')); a = App('updates_small', language=code, appearance=2, env={'FAKE_RELEASE': '10.20.30'}); a.do('resize 720 480', 'wait 1000')
+        a.shot(f'update-small-changes-{code}'); check('its button', len(a.labels(button(words['Open download page']))) == 1, a.labels('role:button'))
+        a.do('click ' + button(words['Later']), 'wait 600'); a.shot(f'update-small-{code}'); untranslated(a); a.close()
+
 def language():
     """Another language, chosen while the program runs. Ids and what is saved stay in English."""
     x = scoped(46001); a = App('language', page='Settings'); a.go('Details'); a.search('46001'); a.go('Settings')
@@ -1027,7 +1081,7 @@ def pages():
         for page, theme in jobs[i:i + 4]:
             before, cfg = set(windows()), f'{OUT}/cfg-page{i}-{len(apps)}'; os.makedirs(cfg + '/task-manager', exist_ok=True)
             json.dump({'appearance': theme, 'speed': 1, 'start_page': page, 'language': 'en'}, open(cfg + '/task-manager/settings.json', 'w'))
-            env = dict(os.environ, XDG_CONFIG_HOME=cfg); env.pop('WAYLAND_DISPLAY', None)
+            env = dict(os.environ, XDG_CONFIG_HOME=cfg, PATH=f'{HERE}/bin:' + os.environ['PATH']); env.pop('WAYLAND_DISPLAY', None)
             # KWin's invisible desktop now and then doesn't show a new window for seconds, whatever the page.
             for again in range(3):
                 app = subprocess.Popen([BIN], env=env, stderr=subprocess.DEVNULL); started.append(app)

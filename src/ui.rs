@@ -128,7 +128,7 @@ pub fn dot(color: Hsla) -> Div {
     div().flex_none().size_2().rounded_full().bg(color)
 }
 
-/// The line under a page: what it is about, and the state of the whole system.
+/// The line under a page: what it is about, the state of the whole system, and the version.
 pub fn footer(
     summary: impl Into<SharedString>,
     live: bool,
@@ -161,6 +161,7 @@ pub fn footer(
                     threads = count(s.threads),
                 )),
         )
+        .child(crate::updates::version_button(cx).flex_none())
 }
 
 /// A small number next to a name.

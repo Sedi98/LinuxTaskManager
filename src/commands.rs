@@ -252,13 +252,14 @@ pub fn fetch<T: Send + 'static>(
     background(work, finish, window, cx);
 }
 
-fn report(failure: Failure, window: &mut Window, cx: &mut App) {
+pub fn report(failure: Failure, window: &mut Window, cx: &mut App) {
     if let Failure::Message(m) = failure {
         window.push_notification(Notification::error(m), cx);
     }
 }
 
-fn background<T: Send + 'static>(
+/// Like `fetch`, for work whose failure `finish` has to know about.
+pub fn background<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, Failure> + Send + 'static,
     finish: impl FnOnce(Result<T, Failure>, &mut Window, &mut App) + 'static,
     window: &mut Window,
